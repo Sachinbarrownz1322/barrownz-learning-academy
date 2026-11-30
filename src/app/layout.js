@@ -3,6 +3,7 @@ import "./globals.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import FloatingActionButtons from "@/components/FloatingActionButtons";
+import StickyCenterActions from "@/components/StickyCenterActions";
 import MotionProvider from "@/components/motion/MotionProvider";
 
 const ibmPlexSerif = IBM_Plex_Serif({
@@ -34,6 +35,7 @@ export default function RootLayout({ children }) {
           <main className="flex-grow">{children}</main>
           <Footer />
           <FloatingActionButtons />
+          <StickyCenterActions />
         </MotionProvider>
       </body>
     </html>

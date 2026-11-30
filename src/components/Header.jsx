@@ -126,6 +126,7 @@ export default function Header() {
   ];
 
   const courseLinks = [
+    { label: "All Live Courses", href: "/courses" },
     { label: "Web Development", href: "/web-development-course-in-lucknow" },
     { label: "MERN Full Stack Development", href: "/mern-full-stack-development-course" },
     { label: "Programming Languages", href: "/programming-language-course-in-lucknow" },
