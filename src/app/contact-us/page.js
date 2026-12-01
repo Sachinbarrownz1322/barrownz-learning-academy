@@ -3,6 +3,8 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { apiRequest } from "@/lib/api";
+import CampusReviewsSection from "@/components/CampusReviewsSection";
 import { 
   Phone, 
   Mail, 
@@ -30,6 +32,9 @@ export default function ContactPage() {
 
   const [captchaCode, setCaptchaCode] = useState("7K8M2");
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+  const [inquiryRef, setInquiryRef] = useState("");
   const [captchaError, setCaptchaError] = useState(false);
 
   // Function to refresh captcha code
@@ -43,14 +48,35 @@ export default function ContactPage() {
     setCaptchaError(false);
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setSubmitError("");
     if (formData.captchaInput.trim().toUpperCase() !== captchaCode.toUpperCase()) {
       setCaptchaError(true);
       return;
     }
     setCaptchaError(false);
-    setSubmitted(true);
+    setSubmitting(true);
+    try {
+      const res = await apiRequest("/public/inquiries", {
+        method: "POST",
+        body: JSON.stringify({
+          source: "CONTACT_FORM",
+          name: formData.name,
+          email: formData.email,
+          phone: formData.phone,
+          course: formData.course,
+          subject: formData.course || "Course & Training Inquiry",
+          message: formData.message,
+        }),
+      });
+      setInquiryRef(res?.inquiryId ? String(res.inquiryId).slice(-6).toUpperCase() : "");
+      setSubmitted(true);
+    } catch (err) {
+      setSubmitError(err?.message || "Unable to submit your inquiry right now. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   // Exact departmental contact numbers
@@ -222,19 +248,26 @@ export default function ContactPage() {
               </div>
 
               {submitted ? (
-                <div className="text-center py-12 px-4 bg-amber-50 rounded-xl border border-amber-200">
-                  <CheckCircle2 className="w-12 h-12 text-amber-600 mx-auto mb-3" />
-                  <h4 className="text-lg font-bold text-gray-900">Inquiry Form Preview (Frontend Only)</h4>
-                  <p className="text-xs text-gray-700 mt-1 max-w-md mx-auto leading-relaxed">
-                    Form validation passed in frontend demo mode (backend email/CRM persistence is not connected yet). Please call{" "}
+                <div className="text-center py-12 px-4 bg-emerald-50 rounded-xl border border-emerald-200">
+                  <CheckCircle2 className="w-12 h-12 text-emerald-600 mx-auto mb-3" />
+                  <h4 className="text-lg font-bold text-gray-900">Inquiry Submitted Successfully!</h4>
+                  <p className="text-xs text-gray-700 mt-1.5 max-w-md mx-auto leading-relaxed">
+                    Thank you, <span className="font-bold text-[#2E3192]">{formData.name}</span>. Your inquiry for{" "}
+                    <span className="font-bold text-[#0071BC]">{formData.course || "Counselling"}</span> has been received
+                    {inquiryRef ? ` (Ref #${inquiryRef})` : ""}. Our admissions team will reach out to{" "}
+                    <span className="font-semibold">{formData.phone}</span> shortly.
+                  </p>
+                  <p className="text-[11px] text-gray-500 mt-2">
+                    Need urgent help? Call{" "}
                     <a href="tel:+919076760009" className="font-bold text-[#0071BC] underline">+91 9076760009</a>{" "}
                     or email{" "}
-                    <a href="mailto:support@barrownz.com" className="font-bold text-[#0071BC] underline">support@barrownz.com</a>{" "}
-                    for immediate assistance.
+                    <a href="mailto:support@barrownz.com" className="font-bold text-[#0071BC] underline">support@barrownz.com</a>.
                   </p>
                   <button
                     onClick={() => {
                       setSubmitted(false);
+                      setInquiryRef("");
+                      setSubmitError("");
                       setFormData({ name: "", email: "", phone: "", course: "", message: "", captchaInput: "" });
                       refreshCaptcha();
                     }}
@@ -375,14 +408,22 @@ export default function ContactPage() {
                     )}
                   </div>
 
+                  {submitError && (
+                    <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs font-semibold flex items-center gap-2">
+                      <AlertCircle className="w-4 h-4 shrink-0" />
+                      <span>{submitError}</span>
+                    </div>
+                  )}
+
                   {/* Submit Button */}
                   <div className="pt-3">
                     <button
                       type="submit"
-                      className="w-full bg-[#2E3192] hover:bg-[#005a96] text-white font-bold py-3 rounded-lg text-xs sm:text-sm transition flex items-center justify-center gap-2 shadow-md"
+                      disabled={submitting}
+                      className="w-full bg-[#2E3192] hover:bg-[#005a96] disabled:opacity-60 text-white font-bold py-3 rounded-lg text-xs sm:text-sm transition flex items-center justify-center gap-2 shadow-md cursor-pointer"
                     >
                       <Send className="w-4 h-4" />
-                      <span>Submit Inquiry</span>
+                      <span>{submitting ? "Submitting Inquiry..." : "Submit Inquiry"}</span>
                     </button>
                   </div>
                 </form>
@@ -394,7 +435,12 @@ export default function ContactPage() {
       </section>
 
       {/* ════════════════════════════════════════════════════════
-          3. CTA STRIP (Call Back from Admissions)
+          3. GOOGLE MAPS LOCATION & STUDENT REVIEWS / RATINGS
+      ════════════════════════════════════════════════════════ */}
+      <CampusReviewsSection showMap />
+
+      {/* ════════════════════════════════════════════════════════
+          4. CTA STRIP (Call Back from Admissions)
       ════════════════════════════════════════════════════════ */}
       <section className="py-10 px-4" style={{ background: "#2E3192" }}>
         <div className="max-w-[1400px] mx-auto flex flex-col md:flex-row items-center justify-between gap-5">

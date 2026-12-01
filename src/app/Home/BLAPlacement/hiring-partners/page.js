@@ -1,16 +1,72 @@
-import React from "react";
+"use client";
+
+import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Building2, CheckCircle2, MapPin, PhoneCall } from "lucide-react";
 import AcademyPortalLayout from "@/components/AcademyPortalLayout";
 import { hiringLogos, regionalPartners } from "@/data/placementsData";
-
-export const metadata = {
-  title: "Corporate Hiring Partners | Barrownz Learning Academy",
-  description: "Explore multinational and regional IT companies recruiting trained scholars from Barrownz Learning Academy.",
-};
+import { fetchPublicCms, resolveCmsMediaUrl } from "@/lib/cms";
 
 export default function HiringPartnersPage() {
+  const [liveHiringLogos, setLiveHiringLogos] = useState(hiringLogos);
+  const [liveRegionalPartners, setLiveRegionalPartners] = useState(regionalPartners);
+
+  useEffect(() => {
+    fetchPublicCms("/placements").then((cms) => {
+      if (!Array.isArray(cms?.placements) || cms.placements.length === 0) return;
+
+      const cmsLogoMap = new Map();
+      const extraCompanies = new Map();
+
+      cms.placements.forEach((item) => {
+        const company = (item.companyName || item.company || "").trim();
+        if (!company) return;
+        const key = company.toLowerCase();
+        const logoUrl = resolveCmsMediaUrl(item.companyLogoUrl || "");
+
+        if (logoUrl && !cmsLogoMap.has(key)) {
+          cmsLogoMap.set(key, {
+            name: company,
+            img: logoUrl,
+            sector: item.category || "Hiring Partner",
+          });
+        }
+
+        if (!extraCompanies.has(key)) {
+          extraCompanies.set(key, {
+            company,
+            roles: item.designation || item.category || "Technology & Software Roles",
+            location: "India",
+          });
+        }
+      });
+
+      if (cmsLogoMap.size > 0) {
+        const mergedLogos = hiringLogos.map((logo) => {
+          const match = cmsLogoMap.get(logo.name.toLowerCase());
+          return match ? { ...logo, img: match.img } : logo;
+        });
+        cmsLogoMap.forEach((entry, key) => {
+          if (!mergedLogos.some((m) => m.name.toLowerCase() === key)) {
+            mergedLogos.push(entry);
+          }
+        });
+        setLiveHiringLogos(mergedLogos);
+      }
+
+      const mergedPartners = [...regionalPartners];
+      extraCompanies.forEach((entry, key) => {
+        if (
+          !mergedPartners.some((p) => p.company.toLowerCase() === key) &&
+          !hiringLogos.some((h) => h.name.toLowerCase() === key)
+        ) {
+          mergedPartners.push(entry);
+        }
+      });
+      setLiveRegionalPartners(mergedPartners);
+    });
+  }, []);
   return (
     <AcademyPortalLayout
       title="Corporate Hiring Partners"
@@ -31,7 +87,7 @@ export default function HiringPartnersPage() {
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-            {hiringLogos.map((partner, idx) => (
+            {liveHiringLogos.map((partner, idx) => (
               <div
                 key={idx}
                 className="p-5 rounded-2xl bg-[#F4F7FC] border border-[#E2E8F0] hover:border-[#0071BC] transition flex flex-col items-center justify-center text-center gap-3"
@@ -69,7 +125,7 @@ export default function HiringPartnersPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {regionalPartners.map((p, idx) => (
+            {liveRegionalPartners.map((p, idx) => (
               <div
                 key={idx}
                 className="p-5 rounded-xl bg-[#F4F7FC] border border-[#E2E8F0] hover:border-[#0071BC] transition flex items-start justify-between gap-3"

@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { fetchPublicCms, resolveCmsMediaUrl } from "@/lib/cms";
 import { 
   Award, 
   CheckCircle2, 
@@ -29,6 +30,18 @@ import {
 
 export default function AboutPage() {
   const [activeTab, setActiveTab] = useState(0);
+  const [founderPhoto, setFounderPhoto] = useState("/images/founder/pushpendra-dwivedi.png");
+
+  useEffect(() => {
+    fetchPublicCms("/team").then((cms) => {
+      if (!Array.isArray(cms?.team) || cms.team.length === 0) return;
+      const founder =
+        cms.team.find((m) => /pushpendra/i.test(m.name || "")) ||
+        cms.team.find((m) => m.isLeadership || /founder|director/i.test(m.designation || m.role || ""));
+      const photoUrl = resolveCmsMediaUrl(founder?.profileImageUrl || founder?.photoUrl || "");
+      if (photoUrl) setFounderPhoto(photoUrl);
+    });
+  }, []);
 
   const certifications = [
     {
@@ -464,7 +477,7 @@ export default function AboutPage() {
             <div className="relative shrink-0 flex justify-center">
               <div className="relative w-72 h-80 sm:w-80 sm:h-96 rounded-2xl overflow-hidden shadow-md border border-[#E2E8F0] bg-[#EEF6FC]">
                 <Image
-                  src="/images/founder/pushpendra-dwivedi.png"
+                  src={founderPhoto}
                   alt="Pushpendra Dwivedi - Founder Of Barrownz Group"
                   fill
                   className="object-contain object-bottom pt-3"

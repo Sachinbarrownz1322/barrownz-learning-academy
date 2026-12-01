@@ -1,20 +1,37 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ChevronRight, Maximize2, Award, Code2, ShieldCheck, Layers } from "lucide-react";
 import { projectsAwardsPhotos, featuredStudentProjects } from "@/data/galleryData";
+import { fetchPublicCms, resolveCmsMediaUrl } from "@/lib/cms";
 import GallerySubNav from "@/components/GallerySubNav";
 import GalleryLightbox from "@/components/GalleryLightbox";
 
 export default function ProjectsAwardsPage() {
   const [activeCategory, setActiveCategory] = useState("All");
   const [selectedIndex, setSelectedIndex] = useState(null);
+  const [photos, setPhotos] = useState(projectsAwardsPhotos);
+
+  useEffect(() => {
+    fetchPublicCms("/gallery?section=PROJECTS_AWARDS").then((cms) => {
+      if (cms?.items?.length > 0) {
+        setPhotos(
+          cms.items.map((item) => ({
+            src: resolveCmsMediaUrl(item.imageUrl),
+            title: item.title,
+            category: item.categoryName || "Awards & Felicitation",
+            desc: item.description || item.caption || "",
+          }))
+        );
+      }
+    });
+  }, []);
 
   const categories = ["All", "Awards & Felicitation", "Project Demos", "Accreditations"];
 
-  const filteredPhotos = projectsAwardsPhotos.filter(
+  const filteredPhotos = photos.filter(
     (item) => activeCategory === "All" || item.category === activeCategory
   );
 

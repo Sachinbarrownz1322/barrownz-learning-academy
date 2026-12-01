@@ -1,4 +1,6 @@
-import React from "react";
+"use client";
+
+import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -10,14 +12,10 @@ import {
   PhoneCall
 } from "lucide-react";
 import AcademyPortalLayout from "@/components/AcademyPortalLayout";
-
-export const metadata = {
-  title: "Our MOUs & Corporate Ties | Barrownz Learning Academy",
-  description: "Institutional and corporate MOUs signed by Barrownz Learning Academy to empower students.",
-};
+import { fetchPublicCms, resolveCmsMediaUrl } from "@/lib/cms";
 
 export default function OurMOUsPage() {
-  const mous = [
+  const defaultMous = [
     {
       title: "Academic Exchange & Lab Partnerships",
       partner: "Technical Universities & Engineering Colleges",
@@ -51,6 +49,25 @@ export default function OurMOUsPage() {
       href: "/apprenticeship-training-in-lucknow"
     },
   ];
+
+  const [mous, setMous] = useState(defaultMous);
+
+  useEffect(() => {
+    fetchPublicCms("/mous").then((cms) => {
+      if (Array.isArray(cms?.mous) && cms.mous.length > 0) {
+        setMous(
+          cms.mous.map((m) => ({
+            title: m.title,
+            partner: m.partnerName || "Partner Institution",
+            image: resolveCmsMediaUrl(m.mouImageUrl || m.logoUrl) || "/images/slide-5.png",
+            desc: m.description || "",
+            linkText: "Explore Details",
+            href: "/contact-us",
+          }))
+        );
+      }
+    });
+  }, []);
 
   const partnerColleges = [
     "Integral University",

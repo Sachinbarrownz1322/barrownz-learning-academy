@@ -1,5 +1,17 @@
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
+const BACKEND_ORIGIN = API_BASE_URL.replace(/\/api\/?$/, '');
+
+export function resolveCmsMediaUrl(url) {
+  if (!url) return '';
+  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')) {
+    return url;
+  }
+  if (url.startsWith('/uploads/') || url.startsWith('/api/')) {
+    return `${BACKEND_ORIGIN}${url}`;
+  }
+  return url;
+}
 
 export async function fetchPublicCms(path, fetchOptions = {}) {
   const controller = new AbortController();

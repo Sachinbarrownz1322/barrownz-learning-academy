@@ -1,4 +1,6 @@
-import React from "react";
+"use client";
+
+import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -13,13 +15,61 @@ import {
 } from "lucide-react";
 import AcademyPortalLayout from "@/components/AcademyPortalLayout";
 import { placementsList, hiringLogos } from "@/data/placementsData";
+import { fetchPublicCms, resolveCmsMediaUrl } from "@/lib/cms";
 
-export const metadata = {
-  title: "Placement Cell Overview | Barrownz Learning Academy",
-  description: "100% Placement assistance, mock interviews, resume engineering, and corporate hiring drives at Barrownz Learning Academy.",
-};
+function getInitials(name = "") {
+  return String(name)
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join("") || "BL";
+}
 
 export default function PlacementOverviewPage() {
+  const [livePlacements, setLivePlacements] = useState(placementsList);
+  const [liveHiringLogos, setLiveHiringLogos] = useState(hiringLogos);
+
+  useEffect(() => {
+    fetchPublicCms("/placements").then((cms) => {
+      if (Array.isArray(cms?.placements) && cms.placements.length > 0) {
+        const mapped = cms.placements.map((item) => ({
+          name: item.studentName || item.name || "Scholar",
+          role: item.designation || item.role || "Software Developer",
+          company: item.companyName || item.company || "Partner Company",
+          badge: item.badge || item.category || "Placed",
+          image: resolveCmsMediaUrl(item.studentPhotoUrl || item.photoUrl || item.imageUrl || ""),
+        }));
+        setLivePlacements(mapped);
+
+        const cmsLogoMap = new Map();
+        cms.placements.forEach((item) => {
+          const company = (item.companyName || item.company || "").trim();
+          const logoUrl = resolveCmsMediaUrl(item.companyLogoUrl || "");
+          if (company && logoUrl && !cmsLogoMap.has(company.toLowerCase())) {
+            cmsLogoMap.set(company.toLowerCase(), {
+              name: company,
+              img: logoUrl,
+              sector: item.category || "Hiring Partner",
+            });
+          }
+        });
+
+        if (cmsLogoMap.size > 0) {
+          const merged = hiringLogos.map((logo) => {
+            const match = cmsLogoMap.get(logo.name.toLowerCase());
+            return match ? { ...logo, img: match.img } : logo;
+          });
+          cmsLogoMap.forEach((entry, key) => {
+            if (!merged.some((m) => m.name.toLowerCase() === key)) {
+              merged.push(entry);
+            }
+          });
+          setLiveHiringLogos(merged);
+        }
+      }
+    });
+  }, []);
   const readinessSteps = [
     {
       step: "01",
@@ -47,7 +97,8 @@ export default function PlacementOverviewPage() {
     }
   ];
 
-  const featuredScholars = placementsList.slice(0, 3);
+  const featuredScholars = livePlacements.slice(0, 3);
+  const totalRecruits = livePlacements.length;
 
   return (
     <AcademyPortalLayout
@@ -62,7 +113,7 @@ export default function PlacementOverviewPage() {
           {[
             { val: "100%", label: "Placement Commitment" },
             { val: "Amazon, HCL...", label: "Top Tech Employers" },
-            { val: "18+ Recruits", label: "Featured in Current Batch" },
+            { val: `${totalRecruits}+ Recruits`, label: "Featured in Current Batch" },
             { val: "Lucknow & Metros", label: "Multi-City Job Offers" },
           ].map((stat, i) => (
             <div key={i} className="p-5 rounded-2xl bg-white border border-[#E2E8F0] text-center shadow-sm">
@@ -87,7 +138,7 @@ export default function PlacementOverviewPage() {
               href="/Home/BLAPlacement/recent-placements"
               className="text-xs font-bold text-[#0071BC] hover:underline flex items-center gap-1 shrink-0"
             >
-              <span>View All 18+ Scholars</span>
+              <span>View All {totalRecruits}+ Scholars</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
@@ -137,13 +188,21 @@ export default function PlacementOverviewPage() {
             {featuredScholars.map((st, i) => (
               <article key={i} className="rounded-2xl border border-[#E2E8F0] overflow-hidden bg-[#F4F7FC] flex flex-col justify-between">
                 <div className="relative aspect-[16/10] w-full bg-[#EEF6FC]">
-                  <Image
-                    src={st.image}
-                    alt={st.name}
-                    fill
-                    className="object-cover object-top"
-                    sizes="(max-width: 768px) 100vw, 33vw"
-                  />
+                  {st.image ? (
+                    <Image
+                      src={st.image}
+                      alt={st.name}
+                      fill
+                      className="object-cover object-top"
+                      sizes="(max-width: 768px) 100vw, 33vw"
+                    />
+                  ) : (
+                    <div className="w-full h-full bg-gradient-to-br from-[#EEF6FC] via-white to-[#F4F7FC] flex items-center justify-center">
+                      <div className="w-16 h-16 rounded-2xl bg-[#2E3192] text-white font-black text-xl flex items-center justify-center shadow-md">
+                        {getInitials(st.name)}
+                      </div>
+                    </div>
+                  )}
                   <span className="absolute top-2.5 left-2.5 text-[10px] font-bold bg-[#2E3192] text-white px-2 py-0.5 rounded">
                     {st.badge}
                   </span>
@@ -178,7 +237,7 @@ export default function PlacementOverviewPage() {
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-6 pt-2">
-            {hiringLogos.map((logo, idx) => (
+            {liveHiringLogos.map((logo, idx) => (
               <div key={idx} className="relative h-10 w-28 opacity-85 hover:opacity-100 transition">
                 <Image src={logo.img} alt={logo.name} fill className="object-contain" sizes="112px" />
               </div>

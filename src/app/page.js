@@ -27,7 +27,10 @@ import {
   Mail,
   Send
 } from "lucide-react";
-import { fetchPublicCms } from "@/lib/cms";
+import { fetchPublicCms, resolveCmsMediaUrl } from "@/lib/cms";
+import { apiRequest } from "@/lib/api";
+import { hiringLogos } from "@/data/placementsData";
+import CampusReviewsSection from "@/components/CampusReviewsSection";
 
 /* ─── HERO SLIDES DATA ─── */
 const slides = [
@@ -410,13 +413,79 @@ function HeroVisualCarousel() {
 /* ═══════════════════════════════════════════════════
    MAIN PAGE
 ═══════════════════════════════════════════════════ */
+function PlacementShowcaseCard({ st, widthClass = "w-full", priorityHighlight = false }) {
+  const initials = String(st.name || "BL")
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join("");
+
+  return (
+    <article
+      className={`${widthClass} shrink-0 bg-white rounded-2xl border ${
+        priorityHighlight ? "border-[#0071BC]/35 shadow-md" : "border-[#E2E8F0] shadow-sm"
+      } overflow-hidden hover:shadow-xl hover:border-[#0071BC] transition-all duration-300 flex flex-col justify-between group hover:-translate-y-1`}
+    >
+      <div>
+        <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#F4F7FC] rounded-t-2xl">
+          {st.image ? (
+            <Image
+              src={st.image}
+              alt={st.name}
+              fill
+              className="object-cover object-top transition-transform duration-300 group-hover:scale-105"
+              sizes="(max-width: 640px) 260px, (max-width: 1024px) 280px, 320px"
+            />
+          ) : (
+            <div className="w-full h-full bg-gradient-to-br from-[#EEF6FC] via-white to-[#F4F7FC] flex items-center justify-center">
+              <div className="w-16 h-16 rounded-2xl bg-[#2E3192] text-white font-black text-xl flex items-center justify-center shadow-md">
+                {initials}
+              </div>
+            </div>
+          )}
+          <div className="absolute inset-0 bg-gradient-to-t from-[#20243A]/75 via-transparent to-transparent" />
+          <span className="absolute top-3 left-3 text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-md shadow-sm bg-[#2E3192] text-white">
+            {st.badge || "BLA Placed"}
+          </span>
+          <span className="absolute bottom-2.5 right-3 text-[11px] font-bold text-white bg-[#20243A]/75 px-2 py-0.5 rounded backdrop-blur-sm flex items-center gap-1">
+            <CheckCircle2 className="w-3.5 h-3.5 text-[#EEF6FC]" />
+            <span>Verified Hired</span>
+          </span>
+        </div>
+
+        <div className="p-5">
+          <h3 className="text-base font-extrabold text-[#2E3192] group-hover:text-[#0071BC] transition truncate">
+            {st.name}
+          </h3>
+          <p className="text-xs text-[#64748B] font-medium mt-0.5 truncate">{st.role}</p>
+
+          <div className="mt-4 pt-3 border-t border-[#E2E8F0] flex items-center justify-between gap-2">
+            <p className="text-xs font-bold text-[#20243A] flex items-center gap-1.5 truncate">
+              <Building2 className="w-4 h-4 text-[#0071BC] shrink-0" />
+              <span className="truncate">{st.company}</span>
+            </p>
+            <span className="text-[10px] font-bold text-[#0071BC] bg-[#EEF6FC] px-2 py-0.5 rounded shrink-0">
+              {st.packageText || "Hired"}
+            </span>
+          </div>
+        </div>
+      </div>
+    </article>
+  );
+}
+
 export default function HomePage() {
   const [activeFaq, setActiveFaq] = useState(0);
   const [enquirySent, setEnquirySent] = useState(false);
+  const [enquiryBusy, setEnquiryBusy] = useState(false);
+  const [enquiryError, setEnquiryError] = useState("");
   const [quickForm, setQuickForm] = useState({ name: "", phone: "", course: "MERN Full Stack Development" });
   const [heroSlides, setHeroSlides] = useState(slides);
   const [batchCards, setBatchCards] = useState(upcomingBatches);
   const [placementCards, setPlacementCards] = useState(recentPlacements);
+  const [totalPlacementsCount, setTotalPlacementsCount] = useState(recentPlacements.length);
+  const [partnerLogos, setPartnerLogos] = useState(hiringLogos);
 
   useEffect(() => {
     fetchPublicCms("/bootstrap").then((cms) => {
@@ -424,7 +493,7 @@ export default function HomePage() {
       if (cms.heroSlides?.length > 0) {
         setHeroSlides(
           cms.heroSlides.map((s) => ({
-            src: s.desktopImageUrl,
+            src: resolveCmsMediaUrl(s.desktopImageUrl),
             alt: s.altText || s.title,
             title: s.title,
             subtitle: s.subtitle || s.description || "",
@@ -435,7 +504,7 @@ export default function HomePage() {
         setBatchCards(
           cms.promoCards.map((c, idx) => ({
             course: c.title,
-            image: c.imageUrl,
+            image: resolveCmsMediaUrl(c.imageUrl),
             date: c.duration || "Admissions Open",
             mode: c.mode || "Classroom / Hybrid",
             seats: c.seatsLabel || "Limited Seats",
@@ -446,21 +515,69 @@ export default function HomePage() {
         );
       }
       if (cms.placements?.length > 0) {
+        setTotalPlacementsCount(cms.placements.length);
         setPlacementCards(
-          cms.placements.slice(0, 6).map((p) => ({
+          cms.placements.slice(0, 10).map((p) => ({
             name: p.studentName,
             role: p.designation,
             company: p.companyName,
-            image: p.studentPhotoUrl || "/images/placements/ayush-srivastava.jpg",
+            badge: p.badge || p.category || "BLA Placed",
+            packageText: p.packageText || "",
+            image: resolveCmsMediaUrl(p.studentPhotoUrl || p.photoUrl || ""),
           }))
         );
+
+        const cmsLogoMap = new Map();
+        cms.placements.forEach((p) => {
+          const company = (p.companyName || "").trim();
+          const logoUrl = resolveCmsMediaUrl(p.companyLogoUrl || "");
+          if (company && logoUrl && !cmsLogoMap.has(company.toLowerCase())) {
+            cmsLogoMap.set(company.toLowerCase(), {
+              name: company,
+              img: logoUrl,
+              sector: p.category || "Hiring Partner",
+            });
+          }
+        });
+        if (cmsLogoMap.size > 0) {
+          const merged = hiringLogos.map((logo) => {
+            const match = cmsLogoMap.get(logo.name.toLowerCase());
+            return match ? { ...logo, img: match.img } : logo;
+          });
+          cmsLogoMap.forEach((entry, key) => {
+            if (!merged.some((m) => m.name.toLowerCase() === key)) {
+              merged.push(entry);
+            }
+          });
+          setPartnerLogos(merged);
+        }
       }
     });
   }, []);
 
-  const handleQuickSubmit = (e) => {
+  const handleQuickSubmit = async (e) => {
     e.preventDefault();
-    setEnquirySent(true);
+    if (enquiryBusy) return;
+    setEnquiryError("");
+    setEnquiryBusy(true);
+    try {
+      await apiRequest("/public/inquiries", {
+        method: "POST",
+        body: JSON.stringify({
+          source: "QUICK_CALLBACK",
+          name: quickForm.name,
+          phone: quickForm.phone,
+          course: quickForm.course,
+          subject: `Callback Request: ${quickForm.course}`,
+        }),
+      });
+      setEnquirySent(true);
+      setQuickForm({ name: "", phone: "", course: "MERN Full Stack Development" });
+    } catch (err) {
+      setEnquiryError(err?.message || "Could not submit request. Please check your phone number.");
+    } finally {
+      setEnquiryBusy(false);
+    }
   };
 
   return (
@@ -497,6 +614,14 @@ export default function HomePage() {
               {/* Primary & Secondary CTAs */}
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <Link
+                  href="#placements-showcase"
+                  className="bg-[#2E3192] hover:bg-[#1e2173] text-white text-xs sm:text-sm font-bold px-6 py-3.5 rounded-xl transition shadow-md hover:shadow-lg flex items-center gap-2 whitespace-nowrap"
+                >
+                  <Award className="w-4 h-4 text-amber-300 shrink-0" />
+                  <span>Our Placements ({totalPlacementsCount}+)</span>
+                  <ArrowRight className="w-4 h-4 shrink-0" />
+                </Link>
+                <Link
                   href="/web-development-course-in-lucknow"
                   className="bg-[#0071BC] hover:bg-[#005a96] text-white text-xs sm:text-sm font-bold px-6 py-3.5 rounded-xl transition shadow-sm hover:shadow-md flex items-center gap-2 whitespace-nowrap"
                 >
@@ -505,7 +630,7 @@ export default function HomePage() {
                 </Link>
                 <Link
                   href="/contact-us"
-                  className="bg-white hover:bg-[#EEF6FC] text-[#2E3192] border border-[#E2E8F0] text-xs sm:text-sm font-bold px-6 py-3.5 rounded-xl transition flex items-center gap-2 whitespace-nowrap"
+                  className="bg-white hover:bg-[#EEF6FC] text-[#2E3192] border border-[#E2E8F0] text-xs sm:text-sm font-bold px-5 py-3.5 rounded-xl transition flex items-center gap-2 whitespace-nowrap"
                 >
                   <Phone className="w-4 h-4 text-[#0071BC] shrink-0" />
                   <span>Contact Admissions</span>
@@ -578,7 +703,115 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ─── 1C. QUICK ADMISSION CONSULTATION STRIP ─── */}
+      {/* ─── 1C. PRIORITY PLACEMENT SHOWCASE (Top Visibility Section) ─── */}
+      <section
+        id="placements-showcase"
+        className="py-14 sm:py-18 bg-gradient-to-b from-[#EEF6FC]/70 via-white to-[#F4F7FC] border-b border-[#E2E8F0]"
+      >
+        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
+            <div className="space-y-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#2E3192] uppercase tracking-wider bg-white px-3.5 py-1 rounded-full border border-[#0071BC]/30 shadow-xs">
+                <Award className="w-3.5 h-3.5 text-[#0071BC]" />
+                <span>100% Placement Track Record • Spotlight</span>
+              </span>
+              <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#2E3192]">
+                Our Placed Scholars &amp; Hiring Success
+              </h2>
+              <p className="text-xs sm:text-sm text-[#64748B] max-w-2xl leading-relaxed">
+                Meet BLA graduates working as Software Developers, Java/.NET Engineers, and Digital Marketers across leading MNCs and IT companies.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <Link
+                href="/Home/BLAPlacement/recent-placements"
+                className="bg-[#2E3192] hover:bg-[#0071BC] text-white text-xs sm:text-sm font-bold px-5 py-3 rounded-xl transition shadow-sm flex items-center gap-2 whitespace-nowrap"
+              >
+                <span>View All {totalPlacementsCount}+ Placed Scholars</span>
+                <ArrowRight className="w-4 h-4 shrink-0" />
+              </Link>
+              <Link
+                href="/Home/BLAPlacement"
+                className="bg-white hover:bg-[#EEF6FC] text-[#2E3192] border border-[#E2E8F0] text-xs sm:text-sm font-bold px-4 py-3 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap"
+              >
+                <span>Placement Cell</span>
+                <ArrowRight className="w-4 h-4 text-[#0071BC] shrink-0" />
+              </Link>
+            </div>
+          </div>
+
+          {/* 4 Impact Placement Metrics */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            {[
+              { val: "100%", label: "Placement Assistance & Mock Drives" },
+              { val: `${totalPlacementsCount}+ Scholars`, label: "Verified Placed Graduates" },
+              { val: "Amazon, HCL, Wipro", label: "Top Corporate Recruiters" },
+              { val: "Lucknow & Metros", label: "Multi-City Engineering Offers" },
+            ].map((stat, idx) => (
+              <div
+                key={idx}
+                className="p-4 rounded-2xl bg-white border border-[#E2E8F0] shadow-xs flex flex-col justify-center"
+              >
+                <span className="text-base sm:text-lg font-extrabold text-[#2E3192]">{stat.val}</span>
+                <span className="text-[11px] sm:text-xs text-[#64748B] font-medium mt-0.5">{stat.label}</span>
+              </div>
+            ))}
+          </div>
+
+          {/* Featured Top 4 Placed Scholars Grid (Always Visible First) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {placementCards.slice(0, 4).map((st, idx) => (
+              <PlacementShowcaseCard key={`top-${idx}`} st={st} priorityHighlight />
+            ))}
+          </div>
+
+          {/* Continuous Alumni Showcase Marquee */}
+          {placementCards.length > 0 && (
+            <div className="overflow-hidden py-2">
+              <div className="animate-marquee-rtl flex gap-5 sm:gap-6">
+                {[...placementCards, ...placementCards].map((st, i) => (
+                  <PlacementShowcaseCard
+                    key={`mq-${i}`}
+                    st={st}
+                    widthClass="w-[240px] sm:w-[255px] lg:w-[265px] xl:w-[275px]"
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Hiring Partners Bar + Placement CTA */}
+          <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 sm:p-6 shadow-sm flex flex-col lg:flex-row items-center justify-between gap-6">
+            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-6">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-[#2E3192] shrink-0">
+                Hiring Partners:
+              </span>
+              {partnerLogos.slice(0, 6).map((logo, idx) => (
+                <div key={idx} className="relative h-8 w-24 opacity-85 hover:opacity-100 transition">
+                  <img src={logo.img} alt={logo.name} className="w-full h-full object-contain" />
+                </div>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <Link
+                href="/Home/BLAPlacement/hiring-partners"
+                className="text-xs font-bold text-[#0071BC] hover:underline whitespace-nowrap"
+              >
+                All Hiring Partners →
+              </Link>
+              <Link
+                href="/RegisterForEnrollment"
+                className="bg-[#0071BC] hover:bg-[#005a96] text-white text-xs font-bold px-4 py-2.5 rounded-xl transition whitespace-nowrap shadow-xs"
+              >
+                Get Placement-Ready Training →
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* ─── 2. UPCOMING & ONGOING TRAINING BATCHES ─── */}
       <motion.section
         initial="hidden"
@@ -744,77 +977,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ─── 4. RECENT PLACEMENT SECTION ─── */}
-      <section className="py-14 sm:py-18 bg-white border-b border-[#E2E8F0]">
-        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between mb-8 sm:mb-10 gap-3">
-            <div>
-              <span className="text-xs font-bold text-[#0071BC] uppercase tracking-wider bg-[#EEF6FC] px-3 py-1 rounded-full border border-[#E2E8F0]">
-                Success Stories
-              </span>
-              <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#2E3192] mt-2.5">
-                Recent Placements &amp; Hired Scholars
-              </h2>
-            </div>
-            <Link
-              href="/Home/BLAPlacement"
-              className="text-xs sm:text-sm font-bold text-[#0071BC] hover:underline flex items-center gap-1 whitespace-nowrap"
-            >
-              <span>View All Placements</span>
-              <ArrowRight className="w-4 h-4 shrink-0" />
-            </Link>
-          </div>
-
-          <div className="overflow-hidden py-3">
-            <div className="animate-marquee-rtl flex gap-5 sm:gap-6">
-              {[...placementCards.slice(0, 6), ...placementCards.slice(0, 6)].map((st, i) => (
-                <div
-                  key={i}
-                  className="w-[240px] sm:w-[255px] lg:w-[265px] xl:w-[275px] shrink-0 bg-white rounded-2xl border border-[#E2E8F0] overflow-hidden shadow-sm hover:shadow-xl hover:border-[#0071BC] transition-all duration-300 flex flex-col justify-between group hover:-translate-y-1"
-                >
-                  <div>
-                    <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#F4F7FC] rounded-t-2xl">
-                      <Image
-                        src={st.image}
-                        alt={st.name}
-                        fill
-                        className="object-cover object-top transition-transform duration-300 group-hover:scale-105"
-                        sizes="(max-width: 640px) 240px, (max-width: 1024px) 255px, 275px"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#20243A]/75 via-transparent to-transparent" />
-                      <span className="absolute top-3 left-3 text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-md shadow-sm bg-[#2E3192] text-white">
-                        BLA Placed
-                      </span>
-                      <span className="absolute bottom-2.5 right-3 text-[11px] font-bold text-white bg-[#20243A]/75 px-2 py-0.5 rounded backdrop-blur-sm flex items-center gap-1">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-[#EEF6FC]" />
-                        <span>Verified Hired</span>
-                      </span>
-                    </div>
-
-                    <div className="p-5">
-                      <h3 className="text-base font-extrabold text-[#2E3192] group-hover:text-[#0071BC] transition truncate">
-                        {st.name}
-                      </h3>
-                      <p className="text-xs text-[#64748B] font-medium mt-0.5 truncate">{st.role}</p>
-
-                      <div className="mt-4 pt-3 border-t border-[#E2E8F0] flex items-center justify-between">
-                        <p className="text-xs font-bold text-[#20243A] flex items-center gap-1.5 truncate">
-                          <Building2 className="w-4 h-4 text-[#0071BC] shrink-0" />
-                          <span className="truncate">{st.company}</span>
-                        </p>
-                        <span className="text-[10px] font-bold text-[#0071BC] bg-[#EEF6FC] px-2 py-0.5 rounded shrink-0">
-                          Hired
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
       {/* ─── 5. NUMBERS THAT SHOW OUR GROWTH ─── */}
       <section className="py-14 sm:py-18 bg-[#2E3192]">
         <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 text-white">
@@ -924,64 +1086,70 @@ export default function HomePage() {
       <section className="py-6 bg-[#EEF6FC] border-b border-[#E2E8F0]">
         <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
           {enquirySent ? (
-            <div className="bg-white border border-[#E2E8F0] text-[#20243A] p-4 rounded-xl text-center text-xs sm:text-sm font-semibold flex flex-col sm:flex-row items-center justify-center gap-2 shadow-sm">
-              <CheckCircle2 className="w-5 h-5 text-[#0071BC] shrink-0" />
+            <div className="bg-emerald-50 border border-emerald-200 text-[#20243A] p-4 rounded-xl text-center text-xs sm:text-sm font-semibold flex flex-col sm:flex-row items-center justify-center gap-2 shadow-sm">
+              <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
               <span>
-                Frontend preview only (no backend connected yet). For immediate callback, please call{" "}
+                Callback request submitted! Our admissions mentor will call you shortly. Urgent? Call{" "}
                 <a href="tel:+919076760009" className="underline font-bold text-[#0071BC]">+91 9076760009</a>.
               </span>
             </div>
           ) : (
-            <form onSubmit={handleQuickSubmit} className="flex flex-col lg:flex-row items-center justify-between gap-4">
-              <div className="flex items-center gap-3 shrink-0 text-center lg:text-left">
-                <div className="w-10 h-10 rounded-xl bg-[#2E3192] text-white flex items-center justify-center shrink-0 hidden sm:flex">
-                  <Sparkles className="w-4 h-4" />
+            <div className="space-y-2">
+              <form onSubmit={handleQuickSubmit} className="flex flex-col lg:flex-row items-center justify-between gap-4">
+                <div className="flex items-center gap-3 shrink-0 text-center lg:text-left">
+                  <div className="w-10 h-10 rounded-xl bg-[#2E3192] text-white flex items-center justify-center shrink-0 hidden sm:flex">
+                    <Sparkles className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h4 className="text-sm font-extrabold text-[#2E3192]">Request Quick Admissions Call Back</h4>
+                    <p className="text-xs text-[#64748B]">Free 1-on-1 career counselling with software mentors</p>
+                  </div>
                 </div>
-                <div>
-                  <h4 className="text-sm font-extrabold text-[#2E3192]">Request Quick Admissions Call Back</h4>
-                  <p className="text-xs text-[#64748B]">Free 1-on-1 career counselling with software mentors</p>
-                </div>
-              </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 w-full lg:w-auto flex-1 max-w-2xl">
-                <input
-                  type="text"
-                  required
-                  placeholder="Your Full Name"
-                  value={quickForm.name}
-                  onChange={(e) => setQuickForm({ ...quickForm, name: e.target.value })}
-                  className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-[#E2E8F0] focus:outline-none focus:border-[#0071BC] bg-white text-[#20243A]"
-                />
-                <input
-                  type="tel"
-                  required
-                  placeholder="Mobile (+91)"
-                  value={quickForm.phone}
-                  onChange={(e) => setQuickForm({ ...quickForm, phone: e.target.value })}
-                  className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-[#E2E8F0] focus:outline-none focus:border-[#0071BC] bg-white text-[#20243A]"
-                />
-                <select
-                  value={quickForm.course}
-                  onChange={(e) => setQuickForm({ ...quickForm, course: e.target.value })}
-                  className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-[#E2E8F0] focus:outline-none focus:border-[#0071BC] bg-white text-[#20243A]"
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 w-full lg:w-auto flex-1 max-w-2xl">
+                  <input
+                    type="text"
+                    required
+                    placeholder="Your Full Name"
+                    value={quickForm.name}
+                    onChange={(e) => setQuickForm({ ...quickForm, name: e.target.value })}
+                    className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-[#E2E8F0] focus:outline-none focus:border-[#0071BC] bg-white text-[#20243A]"
+                  />
+                  <input
+                    type="tel"
+                    required
+                    placeholder="Mobile (+91)"
+                    value={quickForm.phone}
+                    onChange={(e) => setQuickForm({ ...quickForm, phone: e.target.value })}
+                    className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-[#E2E8F0] focus:outline-none focus:border-[#0071BC] bg-white text-[#20243A]"
+                  />
+                  <select
+                    value={quickForm.course}
+                    onChange={(e) => setQuickForm({ ...quickForm, course: e.target.value })}
+                    className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-[#E2E8F0] focus:outline-none focus:border-[#0071BC] bg-white text-[#20243A]"
+                  >
+                    <option value="MERN Full Stack Development">MERN Full Stack</option>
+                    <option value="Python AI & ML Track">Python AI &amp; ML</option>
+                    <option value="Summer Training 2026">Summer Training 2026</option>
+                    <option value="Java Full Stack Development">Java Full Stack</option>
+                    <option value="Data Analytics & Power BI">Data Analytics</option>
+                    <option value="ASP.NET Core & C#">ASP.NET Core</option>
+                  </select>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={enquiryBusy}
+                  className="w-full sm:w-auto bg-[#0071BC] hover:bg-[#005a96] disabled:opacity-60 text-white text-xs font-bold px-6 py-2.5 rounded-xl transition whitespace-nowrap shadow-sm shrink-0 flex items-center justify-center gap-1.5"
                 >
-                  <option value="MERN Full Stack Development">MERN Full Stack</option>
-                  <option value="Python AI & ML Track">Python AI &amp; ML</option>
-                  <option value="Summer Training 2026">Summer Training 2026</option>
-                  <option value="Java Full Stack Development">Java Full Stack</option>
-                  <option value="Data Analytics & Power BI">Data Analytics</option>
-                  <option value="ASP.NET Core & C#">ASP.NET Core</option>
-                </select>
-              </div>
-
-              <button
-                type="submit"
-                className="w-full sm:w-auto bg-[#0071BC] hover:bg-[#005a96] text-white text-xs font-bold px-6 py-2.5 rounded-xl transition whitespace-nowrap shadow-sm shrink-0 flex items-center justify-center gap-1.5"
-              >
-                <span>Request Call Back</span>
-                <Send className="w-3.5 h-3.5 shrink-0" />
-              </button>
-            </form>
+                  <span>{enquiryBusy ? "Sending..." : "Request Call Back"}</span>
+                  <Send className="w-3.5 h-3.5 shrink-0" />
+                </button>
+              </form>
+              {enquiryError && (
+                <p className="text-xs text-red-600 font-semibold text-center lg:text-right">{enquiryError}</p>
+              )}
+            </div>
           )}
         </div>
       </section>
@@ -1112,6 +1280,9 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* ─── 8B. VERIFIED STUDENT REVIEWS & RATINGS ─── */}
+      <CampusReviewsSection showMap={false} compact />
 
       {/* ─── 9. GENERAL FAQ SECTION (Split Editorial Layout) ─── */}
       <motion.section

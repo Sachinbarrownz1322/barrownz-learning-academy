@@ -1,4 +1,6 @@
-import React from "react";
+"use client";
+
+import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -13,14 +15,10 @@ import {
   Sparkles,
   Users
 } from "lucide-react";
-
-export const metadata = {
-  title: "Our Mentors & Team | Barrownz Learning Academy",
-  description: "Meet the senior developers, tech leads, and academic directors at Barrownz Learning Academy.",
-};
+import { fetchPublicCms, resolveCmsMediaUrl } from "@/lib/cms";
 
 export default function OurTeamPage() {
-  const leadership = {
+  const defaultLeadership = {
     name: "Pushpendra Dwivedi",
     role: "Managing Director & Chief Mentor",
     image: "/images/pdsir1.png",
@@ -33,7 +31,7 @@ export default function OurTeamPage() {
     ],
   };
 
-  const faculty = [
+  const defaultFaculty = [
     {
       name: "Senior Software Architect",
       role: "Lead Full Stack & Cloud Mentor",
@@ -82,6 +80,40 @@ export default function OurTeamPage() {
       desc: "Structured technical rounds, resume reviews, and placement cell preparation before corporate hiring drives."
     }
   ];
+
+  const [leadership, setLeadership] = useState(defaultLeadership);
+  const [faculty, setFaculty] = useState(defaultFaculty);
+
+  useEffect(() => {
+    fetchPublicCms("/team").then((cms) => {
+      if (Array.isArray(cms?.team) && cms.team.length > 0) {
+        const lead = cms.team.find((m) => m.isLeadership) || cms.team[0];
+        if (lead) {
+          setLeadership({
+            name: lead.name,
+            role: lead.designation || lead.role || defaultLeadership.role,
+            image: resolveCmsMediaUrl(lead.profileImageUrl) || "/images/pdsir1.png",
+            bio: lead.bio || defaultLeadership.bio,
+            badge: lead.badge || "Leadership Spotlight",
+            focus: Array.isArray(lead.skills) && lead.skills.length > 0 ? lead.skills : defaultLeadership.focus,
+          });
+        }
+        const others = cms.team.filter((m) => String(m._id) !== String(lead?._id));
+        if (others.length > 0) {
+          setFaculty(
+            others.map((m) => ({
+              name: m.name,
+              role: m.designation || m.role || "Faculty",
+              image: resolveCmsMediaUrl(m.profileImageUrl) || "/images/slide-2.png",
+              bio: m.bio || "",
+              badge: m.badge || m.qualification || "Faculty",
+              skills: Array.isArray(m.skills) && m.skills.length > 0 ? m.skills : [m.qualification || "Mentor"],
+            }))
+          );
+        }
+      }
+    });
+  }, []);
 
   return (
     <div className="w-full bg-[#F4F7FC] text-[#20243A]">

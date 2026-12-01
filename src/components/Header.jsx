@@ -27,9 +27,11 @@ import {
   ClipboardCheck
 } from "lucide-react";
 import { websiteData } from "@/data/siteData";
+import { fetchPublicCms, resolveCmsMediaUrl } from "@/lib/cms";
 
 export default function Header() {
   const pathname = usePathname();
+  const [cmsBootstrap, setCmsBootstrap] = useState(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [aboutDropdownOpen, setAboutDropdownOpen] = useState(false);
   const [courseDropdownOpen, setCourseDropdownOpen] = useState(false);
@@ -43,6 +45,33 @@ export default function Header() {
 
   // Mobile accordion state for nested items
   const [mobileAboutOpen, setMobileAboutOpen] = useState(false);
+
+  useEffect(() => {
+    fetchPublicCms("/bootstrap").then((cms) => {
+      if (cms) setCmsBootstrap(cms);
+    });
+  }, []);
+
+  const cmsSettings = cmsBootstrap?.settings;
+  const sitePhone = cmsSettings?.phone || websiteData.phone;
+  const siteEmail = cmsSettings?.supportEmail || websiteData.email;
+  const siteAddress = cmsSettings?.address || websiteData.address;
+  const siteSocials = {
+    facebook: cmsSettings?.socials?.facebook || websiteData.socials.facebook,
+    youtube: cmsSettings?.socials?.youtube || websiteData.socials.youtube,
+    instagram: cmsSettings?.socials?.instagram || websiteData.socials.instagram,
+    linkedin: cmsSettings?.socials?.linkedin || websiteData.socials.linkedin,
+  };
+  const liveMarquee =
+    cmsBootstrap?.announcements?.[0]?.title ||
+    cmsSettings?.marqueeNotice ||
+    websiteData.marqueeNotice ||
+    "Boost your skills with our expert-led training. Learn fast, grow faster.";
+  const rawSiteLogo = cmsSettings?.siteLogoUrl || "";
+  const siteLogo =
+    rawSiteLogo && rawSiteLogo !== "/images/newlogo.png"
+      ? resolveCmsMediaUrl(rawSiteLogo)
+      : "/images/logo/logo.png";
   const [mobileCourseOpen, setMobileCourseOpen] = useState(false);
   const [mobileTrainingOpen, setMobileTrainingOpen] = useState(false);
   const [mobileServicesOpen, setMobileServicesOpen] = useState(false);
@@ -195,26 +224,26 @@ export default function Header() {
           {/* Contact Details */}
           <div className="flex flex-wrap items-center justify-center md:justify-start gap-4 sm:gap-6">
             <a
-              href={`tel:${websiteData.phone}`}
+              href={`tel:${sitePhone}`}
               className="flex items-center gap-1.5 hover:text-white transition group whitespace-nowrap"
             >
               <div className="w-5 h-5 rounded-full bg-[#EEF6FC]/10 flex items-center justify-center group-hover:bg-[#0071BC]/20 transition">
                 <Phone className="w-3 h-3 text-blue-400" />
               </div>
-              <span className="tracking-wide">{websiteData.phone}</span>
+              <span className="tracking-wide">{sitePhone}</span>
             </a>
             <a
-              href={`mailto:${websiteData.email}`}
+              href={`mailto:${siteEmail}`}
               className="flex items-center gap-1.5 hover:text-white transition group whitespace-nowrap"
             >
               <div className="w-5 h-5 rounded-full bg-[#EEF6FC]/10 flex items-center justify-center group-hover:bg-[#0071BC]/20 transition">
                 <Mail className="w-3 h-3 text-blue-400" />
               </div>
-              <span>{websiteData.email}</span>
+              <span>{siteEmail}</span>
             </a>
             <div className="hidden 2xl:flex items-center gap-1.5 text-slate-400 whitespace-nowrap">
               <MapPin className="w-3 h-3 text-[#0071BC] flex-shrink-0" />
-              <span className="truncate max-w-xs">{websiteData.address}</span>
+              <span className="truncate max-w-xs">{siteAddress}</span>
             </div>
           </div>
 
@@ -255,7 +284,7 @@ export default function Header() {
             {/* Social SVGs with Official Default Brand Colors */}
             <div className="flex items-center gap-2 pl-2 ml-1 border-l border-slate-700">
               <a
-                href={websiteData.socials.facebook}
+                href={siteSocials.facebook}
                 target="_blank"
                 rel="noreferrer"
                 aria-label="Facebook"
@@ -264,7 +293,7 @@ export default function Header() {
                 <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12c0 4.84 3.44 8.87 8 9.8V15H8v-3h2V9.5C10 7.57 11.57 6 13.5 6H16v3h-2c-.55 0-1 .45-1 1v2h3v3h-3v6.95c5.05-.5 9-4.76 9-9.95z" /></svg>
               </a>
               <a
-                href={websiteData.socials.youtube}
+                href={siteSocials.youtube}
                 target="_blank"
                 rel="noreferrer"
                 aria-label="YouTube"
@@ -273,7 +302,7 @@ export default function Header() {
                 <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M23.5 6.2c-.3-1-1-1.8-2-2.1C19.7 3.5 12 3.5 12 3.5s-7.7 0-9.5.6c-1 .3-1.7 1.1-2 2.1C0 8 0 12 0 12s0 4 .5 5.8c.3 1 1 1.8 2 2.1 1.8.6 9.5.6 9.5.6s7.7 0 9.5-.6c1-.3 1.7-1.1 2-2.1.5-1.8.5-5.8.5-5.8s0-4-.5-5.8zM9.5 15.5v-7l6 3.5-6 3.5z" /></svg>
               </a>
               <a
-                href={websiteData.socials.instagram}
+                href={siteSocials.instagram}
                 target="_blank"
                 rel="noreferrer"
                 aria-label="Instagram"
@@ -282,7 +311,7 @@ export default function Header() {
                 <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z" /></svg>
               </a>
               <a
-                href={websiteData.socials.linkedin}
+                href={siteSocials.linkedin}
                 target="_blank"
                 rel="noreferrer"
                 aria-label="LinkedIn"
@@ -301,7 +330,7 @@ export default function Header() {
           {[0, 1].map((dupIdx) => (
             <div key={dupIdx} className="flex items-center gap-3 pr-10 shrink-0" aria-hidden={dupIdx === 1}>
               <img src="/images/blinkStar.gif" alt="" className="w-5 h-5 inline-block shrink-0" />
-              <span className="font-semibold">{websiteData.marqueeNotice || "Boost your skills with our expert-led training. Learn fast, grow faster."}</span>
+              <span className="font-semibold">{liveMarquee}</span>
               <img src="/images/blinkStar.gif" alt="" className="w-5 h-5 inline-block shrink-0" />
               <span className="text-blue-200">|</span>
               <span className="inline-flex items-center gap-1">
@@ -313,7 +342,7 @@ export default function Header() {
               <span className="text-blue-200">|</span>
               <span className="inline-flex items-center gap-1">
                 <Phone className="w-3 h-3 text-blue-200 shrink-0 inline" />
-                <span>Call for Seat Reservation: {websiteData.phone}</span>
+                <span>Call for Seat Reservation: {sitePhone}</span>
               </span>
               <span className="text-blue-200 pl-4">•</span>
             </div>
@@ -330,7 +359,7 @@ export default function Header() {
             <Link href="/" className="flex items-center flex-shrink-0">
               <div className="relative h-11 sm:h-12 lg:h-14 w-36 sm:w-44 xl:w-48 2xl:w-52">
                 <Image
-                  src="/images/logo/logo.png"
+                  src={siteLogo}
                   alt="Barrownz Learning Academy"
                   fill
                   className="object-contain object-left"

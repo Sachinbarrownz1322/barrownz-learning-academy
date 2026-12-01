@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ChevronRight, Maximize2, Monitor, Users, Cpu, Sparkles, MapPin } from "lucide-react";
 import { campusGalleryItems } from "@/data/galleryData";
-import { fetchPublicCms } from "@/lib/cms";
+import { fetchPublicCms, resolveCmsMediaUrl } from "@/lib/cms";
 import GallerySubNav from "@/components/GallerySubNav";
 import GalleryLightbox from "@/components/GalleryLightbox";
 
@@ -21,7 +21,7 @@ export default function GalleryPage() {
       if (cms.items?.length > 0) {
         setGalleryItems(
           cms.items.map((item) => ({
-            src: item.imageUrl,
+            src: resolveCmsMediaUrl(item.imageUrl),
             title: item.title,
             category: item.categoryName || "Classroom Labs",
             location: item.location || "Gomti Nagar Campus, Lucknow",

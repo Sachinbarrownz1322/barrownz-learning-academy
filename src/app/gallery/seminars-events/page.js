@@ -1,20 +1,38 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ChevronRight, Maximize2, Calendar, MapPin, Mic2, Building2, Users2, Briefcase } from "lucide-react";
 import { seminarsEventsItems } from "@/data/galleryData";
+import { fetchPublicCms, resolveCmsMediaUrl } from "@/lib/cms";
 import GallerySubNav from "@/components/GallerySubNav";
 import GalleryLightbox from "@/components/GalleryLightbox";
 
 export default function SeminarsEventsPage() {
   const [activeCategory, setActiveCategory] = useState("All");
   const [selectedIndex, setSelectedIndex] = useState(null);
+  const [items, setItems] = useState(seminarsEventsItems);
+
+  useEffect(() => {
+    fetchPublicCms("/gallery?section=SEMINARS_EVENTS").then((cms) => {
+      if (cms?.items?.length > 0) {
+        setItems(
+          cms.items.map((item) => ({
+            src: resolveCmsMediaUrl(item.imageUrl),
+            title: item.title,
+            category: item.categoryName || "University Seminars",
+            location: item.location || "Lucknow",
+            desc: item.description || item.caption || "",
+          }))
+        );
+      }
+    });
+  }, []);
 
   const categories = ["All", "University Seminars", "Corporate Workshops", "Mock Drives", "Orientation"];
 
-  const filteredItems = seminarsEventsItems.filter(
+  const filteredItems = items.filter(
     (item) => activeCategory === "All" || item.category === activeCategory
   );
 
