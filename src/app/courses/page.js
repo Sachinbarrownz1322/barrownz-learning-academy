@@ -77,7 +77,9 @@ export default function PublicCoursesPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {courses.map((c) => {
               const amount = Number(c.fee?.amount || 0);
-              const discount = Number(c.fee?.discountPercent || 0);
+              const rawDiscount = Number(c.fee?.discountPercent || 0);
+              const due = c.fee?.discountDueDate ? new Date(c.fee.discountDueDate) : null;
+              const discount = rawDiscount > 0 && (!due || due >= new Date()) ? rawDiscount : 0;
               const finalFee =
                 discount > 0 ? Math.round(amount - (amount * discount) / 100) : amount;
 

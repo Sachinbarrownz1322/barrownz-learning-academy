@@ -25,8 +25,39 @@ function getInitials(name) {
 export default function RecentPlacementsPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedRole, setSelectedRole] = useState("All");
+  const [livePlacements, setLivePlacements] = useState(placementsList);
 
-  const filteredPlacements = placementsList.filter((p) => {
+  React.useEffect(() => {
+    const apiBase =
+      process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+    const backendOrigin = apiBase.replace(/\/api\/?$/, "");
+    fetch(`${apiBase}/public/placements`)
+      .then((r) => r.json())
+      .then((data) => {
+        if (Array.isArray(data?.items) && data.items.length > 0) {
+          setLivePlacements(
+            data.items.map((item) => {
+              const rawImg = item.photoUrl || item.imageUrl || "";
+              const image =
+                rawImg && (rawImg.startsWith("/uploads/") || rawImg.startsWith("/api/"))
+                  ? `${backendOrigin}${rawImg}`
+                  : rawImg;
+              return {
+                name: item.studentName || item.name || "Scholar",
+                role: item.role || "Software Developer",
+                company: item.companyName || item.company || "Partner Company",
+                year: item.year || "2026",
+                category: item.category || "Software",
+                image,
+              };
+            })
+          );
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const filteredPlacements = livePlacements.filter((p) => {
     const matchesRole = selectedRole === "All" || p.category === selectedRole;
     const matchesSearch =
       p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
