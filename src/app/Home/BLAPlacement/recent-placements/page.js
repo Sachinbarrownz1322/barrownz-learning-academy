@@ -31,7 +31,7 @@ export default function RecentPlacementsPage() {
     const apiBase =
       process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
     const backendOrigin = apiBase.replace(/\/api\/?$/, "");
-    fetch(`${apiBase}/public/placements`)
+    fetch(`${apiBase}/public/cms/placements`)
       .then((r) => r.json())
       .then((data) => {
         if (Array.isArray(data?.items) && data.items.length > 0) {

@@ -165,6 +165,10 @@ export default function RegisterForTrainingPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (paying) return;
+    if (!/^[6-9]\d{9}$/.test(String(form.phone || "").trim())) {
+      setPayError("Please enter a valid 10-digit Indian mobile number (starting with 6-9).");
+      return;
+    }
     if (!emailVerified) {
       setPayError("Please verify your email with OTP before proceeding to payment.");
       return;
@@ -184,7 +188,7 @@ export default function RegisterForTrainingPage() {
       const orderRes = await fetch(`${apiBase}/registrations/create-order`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ amountPaid: amountToPay }),
+        body: JSON.stringify({ amountPaid: amountToPay, mobile: form.phone }),
       });
       const orderData = await orderRes.json().catch(() => null);
       if (!orderRes.ok || !orderData?.orderId) {
