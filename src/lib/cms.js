@@ -4,13 +4,25 @@ const BACKEND_ORIGIN = API_BASE_URL.replace(/\/api\/?$/, '');
 
 export function resolveCmsMediaUrl(url) {
   if (!url) return '';
-  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')) {
-    return url;
+  const trimmed = String(url).trim();
+  if (!trimmed) return '';
+  if (trimmed.startsWith('data:')) return trimmed;
+
+  // Normalize any stored localhost or Render /uploads/... path to the active BACKEND_ORIGIN
+  const hostUploadMatch = trimmed.match(
+    /^https?:\/\/(?:localhost(?::\d+)?|127\.0\.0\.1(?::\d+)?|[^/]+\.onrender\.com)(\/uploads\/.*)$/i
+  );
+  if (hostUploadMatch) {
+    return `${BACKEND_ORIGIN}${hostUploadMatch[1]}`;
   }
-  if (url.startsWith('/uploads/') || url.startsWith('/api/')) {
-    return `${BACKEND_ORIGIN}${url}`;
+
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+    return trimmed;
   }
-  return url;
+  if (trimmed.startsWith('/uploads/') || trimmed.startsWith('/api/')) {
+    return `${BACKEND_ORIGIN}${trimmed}`;
+  }
+  return trimmed;
 }
 
 export async function fetchPublicCms(path, fetchOptions = {}) {

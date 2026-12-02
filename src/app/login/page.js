@@ -95,6 +95,8 @@ function LoginContent() {
       const targetUrl =
         role === "SUPER_ADMIN" || role === "ADMIN"
           ? `${PANELS_BASE_URL}/admin`
+          : role === "HR"
+          ? `${PANELS_BASE_URL}/hr`
           : role === "TRAINER"
           ? `${PANELS_BASE_URL}/trainer`
           : `${PANELS_BASE_URL}/student`;

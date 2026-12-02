@@ -38,6 +38,7 @@ export default function RecentPlacementsPage() {
             company: item.companyName || item.company || "Partner Company",
             year: item.year || "2026",
             category: item.category || "Software",
+            badge: item.badge || item.category || "Placement",
             image: resolveCmsMediaUrl(item.studentPhotoUrl || item.photoUrl || item.imageUrl || ""),
           }))
         );

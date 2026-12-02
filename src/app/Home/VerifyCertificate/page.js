@@ -149,6 +149,29 @@ export default function VerifyCertificatePage() {
                   })}
                 </span>
               </div>
+              {result.certificate.duration && (
+                <div>
+                  <span className="text-[#64748B] block text-[10px]">Duration</span>
+                  <span className="font-semibold">{result.certificate.duration}</span>
+                </div>
+              )}
+              {(result.certificate.trainingStartDate || result.certificate.trainingEndDate) && (
+                <div>
+                  <span className="text-[#64748B] block text-[10px]">Training Period</span>
+                  <span className="font-semibold">
+                    {result.certificate.trainingStartDate ? new Date(result.certificate.trainingStartDate).toLocaleDateString("en-IN") : "—"} to{" "}
+                    {result.certificate.trainingEndDate ? new Date(result.certificate.trainingEndDate).toLocaleDateString("en-IN") : "—"}
+                  </span>
+                </div>
+              )}
+              {(result.certificate.studentStream || result.certificate.studentCollege) && (
+                <div className="sm:col-span-2">
+                  <span className="text-[#64748B] block text-[10px]">Academic Details</span>
+                  <span className="font-semibold">
+                    {[result.certificate.studentStream, result.certificate.studentCollege].filter(Boolean).join(" — ")}
+                  </span>
+                </div>
+              )}
             </div>
             {result.certificate.isRevoked && result.certificate.revocationReason && (
               <p className="text-red-700 font-medium pt-1">
