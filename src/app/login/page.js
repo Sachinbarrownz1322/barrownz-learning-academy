@@ -88,7 +88,7 @@ function LoginContent() {
     try {
       const res = await apiRequest("/auth/login", {
         method: "POST",
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password, loginPortal: isPortal ? "STAFF" : "STUDENT" }),
       });
 
       const role = res?.user?.roleName;

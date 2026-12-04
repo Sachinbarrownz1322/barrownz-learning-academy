@@ -171,7 +171,7 @@ export default function Header() {
     { label: "Summer Industrial Training 2026", href: "/summer-training-in-lucknow" },
     { label: "Winter Training Bootcamp", href: "/winter-training-in-lucknow" },
     { label: "Industrial & Apprenticeship", href: "/apprenticeship-training-in-lucknow" },
-    { label: "Download Training Syllabus", href: "/Home/TrainingSyllabus" },
+    { label: "View Training Syllabus", href: "/Home/TrainingSyllabus" },
     { label: "Register for Training Cohort", href: "/RegisterForEnrollment" },
   ];
 
