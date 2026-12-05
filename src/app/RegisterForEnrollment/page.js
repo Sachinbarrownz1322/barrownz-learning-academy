@@ -37,6 +37,13 @@ export default function RegisterForEnrollmentPage() {
   const [emailBusy, setEmailBusy] = useState(false);
   const [resendingConf, setResendingConf] = useState(false);
 
+  // In-page OTR payment modal states
+  const [payModalOpen, setPayModalOpen] = useState(false);
+  const [paymentType, setPaymentType] = useState("OTR Registration Fee (₹500)");
+  const [payBusy, setPayBusy] = useState(false);
+  const [payError, setPayError] = useState("");
+  const [paySuccess, setPaySuccess] = useState("");
+
   const [formData, setFormData] = useState({
     fullName: "",
     fatherName: "",
@@ -131,6 +138,84 @@ export default function RegisterForEnrollmentPage() {
     }
   };
 
+  const loadRazorpayScript = () =>
+    new Promise((resolve) => {
+      if (typeof window !== "undefined" && window.Razorpay) {
+        resolve(true);
+        return;
+      }
+      const script = document.createElement("script");
+      script.src = "https://checkout.razorpay.com/v1/checkout.js";
+      script.onload = () => resolve(true);
+      script.onerror = () => resolve(false);
+      document.body.appendChild(script);
+    });
+
+  const handleInPagePayment = async () => {
+    if (payBusy || !submittedData) return;
+    setPayBusy(true);
+    setPayError("");
+    setPaySuccess("");
+    try {
+      const loaded = await loadRazorpayScript();
+      if (!loaded) {
+        setPayError("Unable to load Razorpay Checkout. Please check your connection and retry.");
+        setPayBusy(false);
+        return;
+      }
+      const orderRes = await apiRequest("/fees/registration/razorpay/order", {
+        method: "POST",
+        body: JSON.stringify({
+          otrNumber: submittedData.otrNumber,
+          paymentType,
+        }),
+      });
+      const rzp = new window.Razorpay({
+        key: orderRes.keyId,
+        amount: orderRes.amount,
+        currency: orderRes.currency || "INR",
+        name: "Barrownz Learning Academy",
+        description: `${paymentType} — ${submittedData.otrNumber}`,
+        order_id: orderRes.orderId,
+        prefill: {
+          name: submittedData.profile?.fullName || formData.fullName || "",
+          email: submittedData.profile?.email || formData.email || "",
+          contact: submittedData.profile?.phone || formData.phone || "",
+        },
+        handler: async (response) => {
+          try {
+            await apiRequest("/fees/registration/razorpay/verify", {
+              method: "POST",
+              body: JSON.stringify({
+                otrNumber: submittedData.otrNumber,
+                paymentType,
+                razorpayOrderId: response.razorpay_order_id,
+                razorpayPaymentId: response.razorpay_payment_id,
+                razorpaySignature: response.razorpay_signature,
+              }),
+            });
+            setPaySuccess(`${paymentType} verified and recorded successfully.`);
+          } catch (verifyErr) {
+            setPayError(verifyErr?.message || "Payment verification failed.");
+          } finally {
+            setPayBusy(false);
+          }
+        },
+        modal: {
+          ondismiss: () => setPayBusy(false),
+        },
+      });
+      rzp.on("payment.failed", (resp) => {
+        setPayError(resp?.error?.description || "Payment failed at gateway.");
+        setPayBusy(false);
+      });
+      rzp.open();
+    } catch (err) {
+      setPayError(err?.message || "Unable to initiate payment.");
+      setPayBusy(false);
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!emailVerified) {
@@ -178,143 +263,35 @@ export default function RegisterForEnrollmentPage() {
   };
 
   return (
-    <div className="w-full bg-[#F4F7FC] text-[#20243A]">
-      {/* 1. EDITORIAL HEADER */}
-      <section className="bg-white border-b border-[#E2E8F0] py-10 sm:py-14">
-        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
-          <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-[#64748B] mb-4">
-            <Link href="/" className="hover:text-[#0071BC] transition">Home</Link>
-            <ChevronRight className="w-3.5 h-3.5" />
-            <span className="text-[#2E3192] font-bold">Register for Training</span>
-          </nav>
-
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-            <div className="space-y-3">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EEF6FC] border border-[#E2E8F0] text-xs font-bold text-[#2E3192]">
-                <Sparkles className="w-3.5 h-3.5 text-[#0071BC]" />
-                <span>Admissions 2026 Cohort</span>
-              </span>
-              <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#2E3192] tracking-tight">
-                Register for Training &amp; Seat Reservation
-              </h1>
-              <p className="text-xs sm:text-sm md:text-base text-[#64748B] max-w-2xl leading-relaxed">
-                Reserve your workstation seat in our hands-on industrial live project cohorts at Barrownz Learning Academy, Lucknow.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3 text-xs font-bold">
-              <div className="flex items-center gap-2 bg-[#F4F7FC] border border-[#E2E8F0] px-3.5 py-2.5 rounded-xl text-[#2E3192]">
-                <Calendar className="w-4 h-4 text-[#0071BC]" />
-                <span>New Batches Every Week</span>
-              </div>
-              <div className="flex items-center gap-2 bg-[#EEF6FC] border border-[#E2E8F0] px-3.5 py-2.5 rounded-xl text-[#2E3192]">
-                <Award className="w-4 h-4 text-[#0071BC]" />
-                <span>ISO 9001:2015 Certified</span>
-              </div>
-            </div>
+    <div className="w-full bg-[#F4F7FC] text-[#20243A] py-8 sm:py-12">
+      <div className="max-w-3xl mx-auto px-4 sm:px-6">
+        {/* Clean OTR Header */}
+        <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-[#64748B] mb-2">
+              <Link href="/" className="hover:text-[#0071BC] transition">Home</Link>
+              <ChevronRight className="w-3.5 h-3.5" />
+              <Link href="/login?mode=student" className="hover:text-[#0071BC] transition">Student Login</Link>
+              <ChevronRight className="w-3.5 h-3.5" />
+              <span className="text-[#2E3192] font-bold">OTR Registration</span>
+            </nav>
+            <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#2E3192] tracking-tight">
+              One-Time Registration (OTR)
+            </h1>
+            <p className="text-xs sm:text-sm text-[#64748B] mt-1">
+              Create your permanent Student OTR ID to access your Student Portal, assessments &amp; certificates.
+            </p>
           </div>
+          <Link
+            href="/login?mode=student"
+            className="self-start sm:self-center text-xs font-bold text-[#0071BC] hover:underline whitespace-nowrap"
+          >
+            Already have an OTR? Sign In
+          </Link>
         </div>
-      </section>
 
-      {/* 2. SPLIT 12-COLUMN ADMISSIONS WORKSPACE */}
-      <section className="py-10 sm:py-16">
-        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-
-            {/* LEFT COLUMN: CAMPUS PREVIEW, PROCESS & DIRECT HELPLINE */}
-            <aside className="lg:col-span-5 space-y-6">
-              {/* Campus Visual Card */}
-              <div className="bg-white rounded-2xl border border-[#E2E8F0] overflow-hidden shadow-sm">
-                <div className="relative aspect-[16/9] w-full bg-[#EEF6FC]">
-                  <Image
-                    src="/images/slide-1.png"
-                    alt="Hands-on Coding Labs at Barrownz Learning Academy"
-                    fill
-                    className="object-cover"
-                    sizes="(max-width: 1024px) 100vw, 40vw"
-                    priority
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#20243A]/75 via-transparent to-transparent flex items-end p-5">
-                    <div className="text-white">
-                      <span className="text-[10px] font-bold uppercase tracking-wider bg-[#0071BC] px-2.5 py-0.5 rounded">
-                        Practical Labs
-                      </span>
-                      <p className="text-sm font-bold mt-1.5">1-on-1 Mentor &amp; Live Production Repos</p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="p-6 space-y-4">
-                  <h2 className="text-sm font-extrabold text-[#2E3192] uppercase tracking-wider">
-                    3-Step Admission Process
-                  </h2>
-                  <div className="space-y-3">
-                    {[
-                      { step: "01", title: "Submit Application", desc: "Choose your preferred tech stack, training mode & batch." },
-                      { step: "02", title: "Counselling & Guidance", desc: "Speak with our admissions mentor for roadmap alignment." },
-                      { step: "03", title: "Lab Induction", desc: "Receive your enrollment code, syllabus & lab workstation." },
-                    ].map((item) => (
-                      <div key={item.step} className="flex items-start gap-3 p-3 rounded-xl bg-[#F4F7FC] border border-[#E2E8F0]">
-                        <span className="w-7 h-7 rounded-lg bg-[#2E3192] text-white text-xs font-black flex items-center justify-center shrink-0">
-                          {item.step}
-                        </span>
-                        <div>
-                          <h3 className="text-xs font-extrabold text-[#2E3192]">{item.title}</h3>
-                          <p className="text-[11px] text-[#64748B] mt-0.5">{item.desc}</p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              {/* Included With Seat */}
-              <div className="bg-white p-6 rounded-2xl border border-[#E2E8F0] shadow-sm space-y-3">
-                <h3 className="text-sm font-extrabold text-[#2E3192] flex items-center gap-2 pb-2.5 border-b border-[#E2E8F0]">
-                  <ShieldCheck className="w-4 h-4 text-[#0071BC]" />
-                  <span>Included With Your Training</span>
-                </h3>
-                <ul className="space-y-2.5 text-xs text-[#64748B]">
-                  {[
-                    "Live Client Production Projects & Git Workflows",
-                    "ISO 9001:2015, MSME & Skill India Recognized Certificate",
-                    "100% Placement Cell Support & Mock HR Interviews",
-                    "Flexible Fee Installments via Razorpay (PayUs)",
-                  ].map((point, idx) => (
-                    <li key={idx} className="flex items-center gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-[#0071BC] shrink-0" />
-                      <span>{point}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              {/* Direct Admissions Desk Card */}
-              <div className="bg-[#2E3192] text-white p-6 rounded-2xl shadow-md space-y-3">
-                <h3 className="text-sm font-extrabold">Need Immediate Seat Confirmation?</h3>
-                <p className="text-xs text-[#EEF6FC] leading-relaxed">
-                  Visit our Gomti Nagar campus or call our admissions desk directly.
-                </p>
-                <div className="space-y-2 text-xs pt-1">
-                  <a href={`tel:${websiteData.phone}`} className="flex items-center gap-2 font-bold hover:text-[#EEF6FC]">
-                    <PhoneCall className="w-4 h-4 text-[#EEF6FC]" />
-                    <span>{websiteData.phone}</span>
-                  </a>
-                  <a href={`mailto:${websiteData.email}`} className="flex items-center gap-2 text-[#EEF6FC] hover:text-white">
-                    <Mail className="w-4 h-4" />
-                    <span>{websiteData.email}</span>
-                  </a>
-                  <div className="flex items-start gap-2 text-[#EEF6FC]">
-                    <MapPin className="w-4 h-4 shrink-0 mt-0.5" />
-                    <span>{websiteData.address}</span>
-                  </div>
-                </div>
-              </div>
-            </aside>
-
-            {/* RIGHT COLUMN: ENROLLMENT APPLICATION FORM */}
-            <div className="lg:col-span-7">
-              <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-md p-6 sm:p-8 lg:p-10">
+        {/* Centered OTR Form Card */}
+        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-md p-6 sm:p-8 lg:p-10">
                 {submittedData ? (
                   <div className="text-center py-6 space-y-5">
                     <div className="w-16 h-16 bg-[#EEF6FC] text-emerald-600 rounded-2xl flex items-center justify-center mx-auto border border-[#E2E8F0]">
@@ -386,15 +363,17 @@ export default function RegisterForEnrollmentPage() {
                         <span>Open Student Panel</span>
                         <ExternalLink className="w-3.5 h-3.5" />
                       </a>
-                      <a
-                        href="https://rzp.io/rzp/Barrownz"
-                        target="_blank"
-                        rel="noreferrer"
-                        className="bg-[#2E3192] hover:bg-[#20243A] text-white text-xs font-bold px-5 py-3 rounded-xl transition inline-flex items-center gap-1.5"
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPayError("");
+                          setPaySuccess("");
+                          setPayModalOpen(true);
+                        }}
+                        className="bg-[#2E3192] hover:bg-[#20243A] text-white text-xs font-bold px-5 py-3 rounded-xl transition inline-flex items-center gap-1.5 cursor-pointer"
                       >
                         <span>PayUs Fee Portal</span>
-                        <ExternalLink className="w-3.5 h-3.5" />
-                      </a>
+                      </button>
                     </div>
                   </div>
                 ) : (
@@ -415,31 +394,21 @@ export default function RegisterForEnrollmentPage() {
                       </Link>
                     </div>
 
-                    {/* Preferred Training Mode Toggle */}
+                    {/* Preferred Training Mode Dropdown */}
                     <div>
-                      <label className="block text-xs font-bold text-[#20243A] mb-2">
+                      <label htmlFor="otr-training-mode" className="block text-xs font-bold text-[#20243A] mb-1.5">
                         Preferred Training Mode *
                       </label>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        {["Classroom (Lucknow)", "Hybrid / Live Online"].map((mode) => {
-                          const active = trainingMode === mode;
-                          return (
-                            <button
-                              key={mode}
-                              type="button"
-                              onClick={() => setTrainingMode(mode)}
-                              className={`flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-xs font-bold border transition ${
-                                active
-                                  ? "bg-[#2E3192] text-white border-[#2E3192] shadow-sm"
-                                  : "bg-[#F4F7FC] text-[#20243A] border-[#E2E8F0] hover:border-[#0071BC]"
-                              }`}
-                            >
-                              <Laptop className="w-4 h-4" />
-                              <span>{mode}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
+                      <select
+                        id="otr-training-mode"
+                        required
+                        value={trainingMode}
+                        onChange={(e) => setTrainingMode(e.target.value)}
+                        className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#F4F7FC] focus:bg-white focus:outline-none focus:border-[#0071BC]"
+                      >
+                        <option value="Classroom (Lucknow)">Classroom (Lucknow)</option>
+                        <option value="Hybrid / Live Online">Hybrid / Live Online</option>
+                      </select>
                     </div>
 
                     {error && (
@@ -711,12 +680,84 @@ export default function RegisterForEnrollmentPage() {
                     </div>
                   </form>
                 )}
-              </div>
+        </div>
+      </div>
+
+      {/* In-Page Payment Modal (No Page Jump) */}
+      {payModalOpen && submittedData && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-[#E2E8F0] space-y-4">
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+              <h2 className="text-base font-extrabold text-[#2E3192]">Complete Payment</h2>
+              <button
+                type="button"
+                onClick={() => setPayModalOpen(false)}
+                className="text-xs font-bold text-[#64748B] hover:text-[#20243A] cursor-pointer"
+              >
+                Close
+              </button>
             </div>
 
+            {/* Auto-fetched Student Details */}
+            <div className="bg-[#F4F7FC] border border-[#E2E8F0] rounded-xl p-3.5 text-xs space-y-1">
+              <div><strong className="text-[#2E3192]">OTR ID:</strong> <span className="font-mono font-bold">{submittedData.otrNumber}</span></div>
+              <div><strong className="text-[#2E3192]">Name:</strong> {submittedData.profile?.fullName || formData.fullName}</div>
+              <div><strong className="text-[#2E3192]">Email:</strong> {submittedData.profile?.email || formData.email}</div>
+              <div><strong className="text-[#2E3192]">Mobile:</strong> {submittedData.profile?.phone || formData.phone}</div>
+              <div><strong className="text-[#2E3192]">Program:</strong> {submittedData.profile?.trainingTrack || formData.stream}</div>
+            </div>
+
+            {/* Only ask Payment Type */}
+            <div>
+              <label htmlFor="otr-payment-type" className="block text-xs font-bold text-[#20243A] mb-1.5">
+                Select Payment Type *
+              </label>
+              <select
+                id="otr-payment-type"
+                value={paymentType}
+                onChange={(e) => setPaymentType(e.target.value)}
+                className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#F4F7FC] focus:bg-white focus:outline-none focus:border-[#0071BC]"
+              >
+                <option value="OTR Registration Fee (₹500)">OTR Registration Fee (₹500)</option>
+                <option value="Course / Training Fee">Course / Training Fee</option>
+                <option value="Installment Payment">Installment Payment</option>
+              </select>
+            </div>
+
+            {payError && (
+              <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{payError}</span>
+              </div>
+            )}
+
+            {paySuccess && (
+              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>{paySuccess}</span>
+              </div>
+            )}
+
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setPayModalOpen(false)}
+                className="px-4 py-2.5 rounded-xl border border-[#E2E8F0] text-xs font-bold text-[#64748B] hover:bg-[#F4F7FC] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={payBusy}
+                onClick={handleInPagePayment}
+                className="px-5 py-2.5 rounded-xl bg-[#0071BC] hover:bg-[#005a96] disabled:opacity-60 text-white text-xs font-bold shadow-sm cursor-pointer"
+              >
+                {payBusy ? "Opening Checkout..." : "Proceed to Pay"}
+              </button>
+            </div>
           </div>
         </div>
-      </section>
+      )}
     </div>
   );
 }

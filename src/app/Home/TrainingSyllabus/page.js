@@ -117,15 +117,6 @@ export default function TrainingSyllabusPage() {
                 <ExternalLink className="w-3.5 h-3.5 text-[#0071BC]" />
                 <span>Open</span>
               </a>
-
-              <a
-                href={s.pdf}
-                download
-                className="bg-[#0071BC] hover:bg-[#005a96] text-white text-xs font-bold px-4 py-2.5 rounded-xl transition flex items-center gap-1.5 shadow-sm"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>Download PDF</span>
-              </a>
             </div>
           </div>
         ))}

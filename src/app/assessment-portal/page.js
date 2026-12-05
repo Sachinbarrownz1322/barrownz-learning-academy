@@ -46,6 +46,23 @@ export default function AssessmentPortalPage() {
 
   const [errors, setErrors] = useState({});
   const [started, setStarted] = useState(false);
+  const [quizLoading, setQuizLoading] = useState(false);
+  const [assessmentData, setAssessmentData] = useState(null);
+  const [answers, setAnswers] = useState({});
+  const [quizResult, setQuizResult] = useState(null);
+  const [submittingQuiz, setSubmittingQuiz] = useState(false);
+
+  const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+
+  React.useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const codeParam = params.get("code");
+      if (codeParam) {
+        setForm((prev) => ({ ...prev, assessmentCode: codeParam.toUpperCase() }));
+      }
+    }
+  }, []);
 
   const handleChange = (field, value) => {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -81,13 +98,171 @@ export default function AssessmentPortalPage() {
     return Object.keys(nextErrors).length === 0;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!validate()) return;
-    setStarted(true);
+    setQuizLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/public/assessments/${encodeURIComponent(form.assessmentCode.trim())}`);
+      const data = await res.json();
+      if (!res.ok || !data?.success) {
+        setErrors((prev) => ({ ...prev, assessmentCode: data?.message || "Invalid or disabled assessment code." }));
+        return;
+      }
+      setAssessmentData(data.assessment);
+      setStarted(true);
+    } catch {
+      setErrors((prev) => ({ ...prev, assessmentCode: "Unable to connect to assessment server." }));
+    } finally {
+      setQuizLoading(false);
+    }
   };
 
-  if (started) {
+  const handleSubmitQuiz = async (e) => {
+    e.preventDefault();
+    if (submittingQuiz) return;
+    setSubmittingQuiz(true);
+    try {
+      const res = await fetch(`${API_BASE}/public/assessments/${encodeURIComponent(form.assessmentCode.trim())}/submit`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: form.name,
+          phone: form.mobile,
+          email: form.email,
+          college: form.college,
+          course: form.course,
+          answers,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data?.success) {
+        setQuizResult(data.result);
+      } else {
+        alert(data?.message || "Failed to submit assessment.");
+      }
+    } catch {
+      alert("Network error submitting assessment.");
+    } finally {
+      setSubmittingQuiz(false);
+    }
+  };
+
+  if (started && quizResult) {
+    return (
+      <div className="min-h-screen bg-[#f4f8f9] flex items-center justify-center px-4 py-12">
+        <div className="w-full max-w-2xl bg-white rounded-2xl shadow-sm border border-slate-200 p-8 sm:p-10 text-center space-y-5">
+          <div className="w-16 h-16 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto text-2xl font-bold">
+            ✓
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+            Assessment Completed!
+          </h1>
+          <p className="text-slate-600">
+            Well done, <span className="font-semibold text-slate-900">{form.name}</span>! Here is your result for{" "}
+            <span className="font-semibold">{assessmentData?.title}</span>.
+          </p>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-left">
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <span className="text-[11px] uppercase font-semibold text-slate-400 block">Score</span>
+              <span className="text-lg font-extrabold text-[#2E3192]">{quizResult.score} / {quizResult.totalMarks}</span>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <span className="text-[11px] uppercase font-semibold text-slate-400 block">Percentage</span>
+              <span className="text-lg font-extrabold text-emerald-700">{quizResult.percentage}%</span>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <span className="text-[11px] uppercase font-semibold text-slate-400 block">Rank</span>
+              <span className="text-lg font-extrabold text-amber-600">#{quizResult.rank} of {quizResult.totalParticipants}</span>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <span className="text-[11px] uppercase font-semibold text-slate-400 block">Status</span>
+              <span className={`text-sm font-extrabold ${quizResult.passed ? "text-emerald-600" : "text-rose-600"}`}>
+                {quizResult.passed ? "PASSED" : "COMPLETED"}
+              </span>
+            </div>
+          </div>
+
+          <div className="mt-4 rounded-2xl border-2 border-[#2E3192]/20 bg-[#F4F7FC] p-6 text-center space-y-2">
+            <p className="text-[11px] font-bold uppercase tracking-widest text-[#0071BC]">
+              Barrownz Learning Academy • Certificate of Participation
+            </p>
+            <h2 className="text-xl font-extrabold text-[#2E3192]">{form.name}</h2>
+            <p className="text-xs text-slate-600">
+              has successfully completed the <strong>{assessmentData?.title}</strong> assessment with{" "}
+              <strong>{quizResult.percentage}%</strong> (Rank #{quizResult.rank}).
+            </p>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="mt-3 inline-flex items-center gap-2 rounded-xl bg-[#2E3192] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#0071BC] print:hidden cursor-pointer"
+            >
+              Print / Save Certificate
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (started && assessmentData) {
+    return (
+      <div className="min-h-screen bg-[#f4f8f9] py-10 px-4">
+        <div className="max-w-3xl mx-auto bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 space-y-6">
+          <div className="border-b border-slate-200 pb-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h1 className="text-xl font-extrabold text-[#2E3192]">{assessmentData.title}</h1>
+              <p className="text-xs text-slate-500">{form.name} • {form.mobile} • {assessmentData.questions.length} Questions</p>
+            </div>
+            <span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-bold text-teal-700">
+              Duration: {assessmentData.durationMinutes} mins
+            </span>
+          </div>
+          <form onSubmit={handleSubmitQuiz} className="space-y-6">
+            {assessmentData.questions.map((q, idx) => (
+              <div key={q._id || idx} className="rounded-xl border border-slate-200 p-4 space-y-3">
+                <p className="text-sm font-bold text-slate-900">
+                  Q{idx + 1}. {q.questionText} <span className="text-xs font-normal text-slate-400">({q.marks}m)</span>
+                </p>
+                <div className="space-y-2">
+                  {(q.options || []).map((opt, oIdx) => {
+                    const optVal = typeof opt === "string" ? opt : opt.text || opt.label || String(oIdx);
+                    const selected = String(answers[idx] ?? "") === String(oIdx) || String(answers[idx] ?? "") === String(optVal);
+                    return (
+                      <label
+                        key={oIdx}
+                        className={`flex items-center gap-2.5 rounded-lg border p-2.5 text-xs cursor-pointer transition ${
+                          selected ? "border-[#0071BC] bg-blue-50/50 font-semibold text-[#2E3192]" : "border-slate-200 hover:bg-slate-50"
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name={`q-${idx}`}
+                          checked={selected}
+                          onChange={() => setAnswers((prev) => ({ ...prev, [idx]: oIdx }))}
+                          className="accent-[#0071BC]"
+                        />
+                        <span>{optVal}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+            <button
+              type="submit"
+              disabled={submittingQuiz}
+              className="w-full rounded-xl bg-[#0071BC] hover:bg-[#005a96] text-white font-bold py-3.5 text-sm transition disabled:opacity-50"
+            >
+              {submittingQuiz ? "Submitting..." : "Submit Assessment"}
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
+  if (false) {
     return (
       <div className="min-h-screen bg-[#f4f8f9] flex items-center justify-center px-4 py-12">
         <div className="w-full max-w-2xl bg-white rounded-2xl shadow-sm border border-slate-200 p-8 sm:p-10 text-center">
@@ -95,14 +270,14 @@ export default function AssessmentPortalPage() {
             ✓
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
-            Assessment Verified
+            Assessment Details Submitted
           </h1>
           <p className="text-slate-600 mt-2">
             Welcome, <span className="font-semibold text-slate-900">{form.name}</span>! Your details and assessment code{" "}
             <span className="font-mono font-semibold text-teal-700 bg-teal-50 px-2 py-0.5 rounded">
               {form.assessmentCode.toUpperCase()}
             </span>{" "}
-            have been verified.
+            have been recorded.
           </p>
 
           <div className="mt-6 bg-slate-50 rounded-xl border border-slate-200 p-4 text-left text-sm text-slate-700 grid grid-cols-1 sm:grid-cols-2 gap-3">

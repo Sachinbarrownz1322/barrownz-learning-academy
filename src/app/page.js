@@ -769,7 +769,7 @@ export default function HomePage() {
           {/* Continuous Alumni Showcase Marquee */}
           {placementCards.length > 0 && (
             <div className="overflow-hidden py-2">
-              <div className="animate-marquee-rtl flex gap-5 sm:gap-6">
+              <div className="flex gap-5 sm:gap-6 overflow-x-auto pb-2">
                 {[...placementCards, ...placementCards].map((st, i) => (
                   <PlacementShowcaseCard
                     key={`mq-${i}`}
@@ -783,12 +783,12 @@ export default function HomePage() {
 
           {/* Hiring Partners Bar + Placement CTA */}
           <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 sm:p-6 shadow-sm flex flex-col lg:flex-row items-center justify-between gap-6">
-            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-6">
-              <span className="text-xs font-extrabold uppercase tracking-wider text-[#2E3192] shrink-0">
+            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-6 sm:gap-8">
+              <span className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-[#2E3192] shrink-0">
                 Hiring Partners:
               </span>
               {partnerLogos.slice(0, 6).map((logo, idx) => (
-                <div key={idx} className="relative h-8 w-24 opacity-85 hover:opacity-100 transition">
+                <div key={idx} className="relative h-12 w-32 sm:h-14 sm:w-36 opacity-90 hover:opacity-100 transition">
                   <img src={logo.img} alt={logo.name} className="w-full h-full object-contain" />
                 </div>
               ))}
@@ -840,7 +840,7 @@ export default function HomePage() {
           </div>
 
           <div className="overflow-hidden py-4 px-1">
-            <div className="animate-marquee-ltr flex gap-6">
+            <div className="flex gap-6 overflow-x-auto pb-2">
               {[...batchCards, ...batchCards].map((b, i) => {
                 const cardTints = [
                   "bg-[#E0F2FE] hover:bg-[#BAE6FD]/80",
@@ -1034,7 +1034,7 @@ export default function HomePage() {
                 </div>
 
                 <div className="overflow-hidden py-3">
-                  <div className={`${idx % 2 === 0 ? "animate-marquee-ltr" : "animate-marquee-rtl"} flex gap-5`}>
+                  <div className="flex gap-5 overflow-x-auto pb-2">
                     {[...domain.items, ...domain.items].map((tech, tIdx) => (
                       <div
                         key={tIdx}
@@ -1177,7 +1177,7 @@ export default function HomePage() {
           </div>
 
           <div className="overflow-hidden py-3">
-            <div className="animate-marquee-ltr flex gap-5 sm:gap-6">
+            <div className="flex gap-5 sm:gap-6 overflow-x-auto pb-2">
               {[...trainingPrograms, ...trainingPrograms].map((prog, i) => {
                 const origIdx = i % trainingPrograms.length;
                 return (

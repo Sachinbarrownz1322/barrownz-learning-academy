@@ -79,6 +79,31 @@ function LoginContent() {
 
   useEffect(() => {
     setError("");
+    try {
+      const raw = localStorage.getItem("bla_active_session");
+      if (!raw) return;
+      const session = JSON.parse(raw);
+      const ONE_HOUR = 60 * 60 * 1000;
+      if (!session?.loginAt || Date.now() - session.loginAt >= ONE_HOUR) {
+        localStorage.removeItem("bla_active_session");
+        return;
+      }
+      const role = session.role;
+      const isStaffRole = ["SUPER_ADMIN", "ADMIN", "HR", "TRAINER"].includes(role);
+      if (mode === "portal" && isStaffRole) {
+        const target =
+          role === "SUPER_ADMIN" || role === "ADMIN"
+            ? `${PANELS_BASE_URL}/admin`
+            : role === "HR"
+            ? `${PANELS_BASE_URL}/hr`
+            : `${PANELS_BASE_URL}/trainer`;
+        window.location.href = target;
+      } else if (mode === "student" && role === "STUDENT") {
+        window.location.href = `${PANELS_BASE_URL}/student`;
+      }
+    } catch {
+      // ignore storage errors
+    }
   }, [mode]);
 
   const handleSubmit = async (e) => {
@@ -92,6 +117,11 @@ function LoginContent() {
       });
 
       const role = res?.user?.roleName;
+      try {
+        localStorage.setItem("bla_active_session", JSON.stringify({ role, loginAt: Date.now() }));
+      } catch {
+        // ignore storage errors
+      }
       const targetUrl =
         role === "SUPER_ADMIN" || role === "ADMIN"
           ? `${PANELS_BASE_URL}/admin`
@@ -179,16 +209,28 @@ function LoginContent() {
             </div>
           </div>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className={`w-full disabled:opacity-60 text-white text-xs sm:text-sm font-bold py-3.5 rounded-xl transition shadow-sm flex items-center justify-center gap-2 ${
-              isPortal ? "bg-[#2E3192] hover:bg-[#232675]" : "bg-[#0071BC] hover:bg-[#005a96]"
-            }`}
-          >
-            <LogIn className="w-4 h-4" />
-            <span>{loading ? "Signing in..." : isPortal ? "Sign In to BLA Portal" : "Sign In to Student Portal"}</span>
-          </button>
+          <div className={!isPortal ? "flex flex-col sm:flex-row gap-3" : ""}>
+            <button
+              type="submit"
+              disabled={loading}
+              className={`w-full disabled:opacity-60 text-white text-xs sm:text-sm font-bold py-3.5 px-4 rounded-xl transition shadow-sm flex items-center justify-center gap-2 ${
+                isPortal ? "bg-[#2E3192] hover:bg-[#232675]" : "bg-[#0071BC] hover:bg-[#005a96] sm:flex-1"
+              }`}
+            >
+              <LogIn className="w-4 h-4 shrink-0" />
+              <span>{loading ? "Signing in..." : isPortal ? "Sign In to BLA Portal" : "Sign In"}</span>
+            </button>
+
+            {!isPortal && (
+              <Link
+                href="/RegisterForEnrollment"
+                className="w-full sm:flex-1 bg-[#F4F7FC] hover:bg-[#E2E8F0] text-[#2E3192] border border-[#0071BC]/30 text-xs sm:text-sm font-bold py-3.5 px-4 rounded-xl transition shadow-sm flex items-center justify-center gap-2"
+              >
+                <span>OTR Registration</span>
+                <ArrowRight className="w-4 h-4 shrink-0" />
+              </Link>
+            )}
+          </div>
 
           <div className="text-right">
             <button
