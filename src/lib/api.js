@@ -4,17 +4,68 @@ const API_BASE_URL =
 export const PANELS_BASE_URL =
   process.env.NEXT_PUBLIC_PANELS_URL || 'http://localhost:3001';
 
+function getFriendlyError(status, data, endpoint) {
+  const candidate = data?.errors?.[0]?.message || data?.message;
+  const safeCandidate = typeof candidate === 'string' ? candidate.trim() : '';
+  const looksTechnical = /\b(stack trace|uncaught exception|mongo(?:db|server)?error|mongoose|e11000|cast to objectid|syntaxerror|referenceerror|typeerror|rangeerror|\b at [\w.$]+ \(|node_modules|node:internal|\.js:\d+:\d+|internal server error|duplicate key|authorization header|jwt|bearer token|econnrefused|enotfound|enoent|eacces)\b/i.test(safeCandidate)
+    || /(?:[A-Z]:\\|\/(?:home|app|var\/www|srv|opt|workspace)\/)/i.test(safeCandidate)
+    || /\n\s*at\s/.test(safeCandidate);
+  if (status === 401 && /\/auth\/login(?:\?|$)/i.test(endpoint)) return 'Invalid email or password.';
+  if (status === 401) return 'Your session has expired. Please sign in again.';
+  if (safeCandidate && !looksTechnical && status >= 400 && status < 500) return safeCandidate;
+
+  if (status === 400 || status === 422) return 'Please check the information and try again.';
+  if (status === 403) return "You don't have permission to do that.";
+  if (status === 404) return "The requested information couldn't be found.";
+  if (status === 409) return 'This action conflicts with the current information. Refresh and try again.';
+  if (status === 410 && data?.code === 'ASSESSMENT_DISABLED') return 'This assessment is temporarily unavailable.';
+  if (status === 410) return 'This item is no longer available.';
+  if (status === 429) return 'Too many requests. Please wait a moment and try again.';
+  if (status === 502 || status === 503 || status === 504 || status >= 500) return 'The service is temporarily unavailable. Please try again later.';
+  return safeCandidate || 'Something went wrong. Please try again.';
+}
+
 export async function apiRequest(endpoint, options = {}) {
   const url = `${API_BASE_URL}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;
+  const { timeoutMs = 60000, signal: callerSignal, ...requestOptions } = options;
 
-  const response = await fetch(url, {
-    ...options,
-    credentials: 'include',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(options.headers || {}),
-    },
-  });
+  let response;
+  const controller = new AbortController();
+  let timedOut = false;
+  const timeoutId = Number.isFinite(timeoutMs) && timeoutMs > 0
+    ? setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, timeoutMs)
+    : null;
+  const abortFromCaller = () => controller.abort(callerSignal?.reason);
+  if (callerSignal?.aborted) abortFromCaller();
+  else callerSignal?.addEventListener('abort', abortFromCaller, { once: true });
+  try {
+    response = await fetch(url, {
+      ...requestOptions,
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options.headers || {}),
+      },
+      signal: controller.signal,
+    });
+  } catch (cause) {
+    const message = timedOut
+      ? 'The request took too long. Please try again.'
+      : cause?.name === 'AbortError'
+        ? 'The request was cancelled. Please try again.'
+        : 'Unable to connect to the server. Please check your internet connection.';
+    const error = new Error(message);
+    error.status = 0;
+    error.data = null;
+    error.cause = cause;
+    throw error;
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
+    callerSignal?.removeEventListener('abort', abortFromCaller);
+  }
 
   let data = null;
   try {
@@ -24,11 +75,10 @@ export async function apiRequest(endpoint, options = {}) {
   }
 
   if (!response.ok) {
-    const firstFieldError = data?.errors?.[0]?.message;
-    const message = firstFieldError || data?.message || `Request failed (${response.status})`;
-    const error = new Error(message);
+    const error = new Error(getFriendlyError(response.status, data, endpoint));
     error.status = response.status;
     error.data = data;
+    error.code = data?.code;
     throw error;
   }
 
