@@ -475,17 +475,125 @@ function PlacementShowcaseCard({ st, widthClass = "w-full", priorityHighlight = 
   );
 }
 
+function CountUpStat({ target, suffix = "" }) {
+  const [val, setVal] = useState(0);
+  const ref = React.useRef(null);
+  const started = React.useRef(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const obs = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting && !started.current) {
+          started.current = true;
+          const duration = 1400;
+          const start = performance.now();
+          const tick = (now) => {
+            const p = Math.min(1, (now - start) / duration);
+            const eased = 1 - Math.pow(1 - p, 3);
+            setVal(Math.round(target * eased));
+            if (p < 1) requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        }
+      },
+      { threshold: 0.3 }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [target]);
+
+  return <span ref={ref}>{val}{suffix}</span>;
+}
+
 export default function HomePage() {
   const [activeFaq, setActiveFaq] = useState(0);
   const [enquirySent, setEnquirySent] = useState(false);
   const [enquiryBusy, setEnquiryBusy] = useState(false);
   const [enquiryError, setEnquiryError] = useState("");
+  const [liveCourses, setLiveCourses] = useState([]);
+  const placementTrackRef = useRef(null);
+
+  useEffect(() => {
+    const apiBase = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+    fetch(`${apiBase}/public/courses`)
+      .then((r) => r.json())
+      .then((data) => {
+        const list = Array.isArray(data?.courses) ? data.courses : Array.isArray(data) ? data : [];
+        const origin = apiBase.replace(/\/api\/?$/, "");
+        if (list.length > 0) {
+          setLiveCourses(
+            list.map((c, idx) => {
+              let img = c.imageUrl || c.thumbnail || c.image || `/images/slide-${(idx % 5) + 1}.png`;
+              if (img.startsWith("/uploads")) img = `${origin}${img}`;
+              return {
+                course: c.title || c.name || "Training Program",
+                tag: c.category || "Live Lab",
+                start: c.duration ? `Duration: ${c.duration}` : "Admissions Open",
+                mode: "Classroom / Hybrid",
+                seats: "Limited Seats",
+                image: img,
+              };
+            })
+          );
+        }
+      })
+      .catch(() => {});
+  }, []);
   const [quickForm, setQuickForm] = useState({ name: "", phone: "", course: "MERN Full Stack Development" });
   const [heroSlides, setHeroSlides] = useState(slides);
   const [batchCards, setBatchCards] = useState(upcomingBatches);
   const [placementCards, setPlacementCards] = useState(recentPlacements);
   const [totalPlacementsCount, setTotalPlacementsCount] = useState(recentPlacements.length);
   const [partnerLogos, setPartnerLogos] = useState(hiringLogos);
+
+  useEffect(() => {
+    const track = placementTrackRef.current;
+    if (!track || placementCards.length === 0) return;
+
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReducedMotion) return;
+
+    let frameId;
+    let paused = false;
+
+    const pause = () => {
+      paused = true;
+    };
+
+    const resume = () => {
+      paused = false;
+    };
+
+    const scrollPlacementCards = () => {
+      if (!paused) {
+        track.scrollLeft += 0.55;
+
+        const resetPoint = track.scrollWidth / 2;
+        if (track.scrollLeft >= resetPoint) {
+          track.scrollLeft -= resetPoint;
+        }
+      }
+
+      frameId = window.requestAnimationFrame(scrollPlacementCards);
+    };
+
+    track.addEventListener("mouseenter", pause);
+    track.addEventListener("mouseleave", resume);
+    track.addEventListener("touchstart", pause, { passive: true });
+    track.addEventListener("touchend", resume, { passive: true });
+
+    frameId = window.requestAnimationFrame(scrollPlacementCards);
+
+    return () => {
+      window.cancelAnimationFrame(frameId);
+      track.removeEventListener("mouseenter", pause);
+      track.removeEventListener("mouseleave", resume);
+      track.removeEventListener("touchstart", pause);
+      track.removeEventListener("touchend", resume);
+    };
+  }, [placementCards]);
 
   useEffect(() => {
     fetchPublicCms("/bootstrap").then((cms) => {
@@ -760,16 +868,20 @@ export default function HomePage() {
           </div>
 
           {/* Featured Top 4 Placed Scholars Grid (Always Visible First) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {/* <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {placementCards.slice(0, 4).map((st, idx) => (
               <PlacementShowcaseCard key={`top-${idx}`} st={st} priorityHighlight />
             ))}
-          </div>
+          </div> */}
 
           {/* Continuous Alumni Showcase Marquee */}
           {placementCards.length > 0 && (
             <div className="overflow-hidden py-2">
-              <div className="flex gap-5 sm:gap-6 overflow-x-auto pb-2">
+              <div
+                ref={placementTrackRef}
+                className="flex gap-5 sm:gap-6 overflow-x-auto pb-2"
+                aria-label="Recent student placements"
+              >
                 {[...placementCards, ...placementCards].map((st, i) => (
                   <PlacementShowcaseCard
                     key={`mq-${i}`}
@@ -841,7 +953,7 @@ export default function HomePage() {
 
           <div className="overflow-hidden py-4 px-1">
             <div className="flex gap-6 overflow-x-auto pb-2">
-              {[...batchCards, ...batchCards].map((b, i) => {
+              {(liveCourses.length > 0 ? liveCourses : batchCards).map((b, i) => {
                 const cardTints = [
                   "bg-[#E0F2FE] hover:bg-[#BAE6FD]/80",
                   "bg-[#E0E7FF] hover:bg-[#C7D2FE]/80",
@@ -855,12 +967,14 @@ export default function HomePage() {
                 >
                   <div>
                     <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#F4F7FC] rounded-t-2xl">
-                      <Image
+                      <img
                         src={b.image}
                         alt={b.course}
-                        fill
-                        className="object-cover transition-transform duration-300 group-hover:scale-105"
-                        sizes="(max-width: 640px) 240px, (max-width: 1024px) 255px, 275px"
+                        onError={(e) => {
+                          e.currentTarget.onerror = null;
+                          e.currentTarget.src = "/images/slide-1.png";
+                        }}
+                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-[#20243A]/60 via-transparent to-black/15" />
 
@@ -978,29 +1092,29 @@ export default function HomePage() {
       </section>
 
       {/* ─── 5. NUMBERS THAT SHOW OUR GROWTH ─── */}
-      <section className="py-14 sm:py-18 bg-[#2E3192]">
+      <section className="measurable-excellence py-14 sm:py-18 bg-[#2E3192]">
         <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 text-white">
           <div className="text-center mb-10">
-            <span className="text-[#EEF6FC] font-bold text-xs uppercase tracking-widest bg-white/10 px-3 py-1 rounded-full">
+            <span className="measurable-badge text-[#EEF6FC] font-bold text-xs uppercase tracking-widest bg-white/10 px-3 py-1 rounded-full">
               Measurable Excellence
             </span>
-            <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold mt-3">
+            <h2 className="measurable-heading font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold mt-3">
               Numbers That Show Our Growth
             </h2>
           </div>
 
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 text-center">
             {[
-              { num: "50+", label: "Expert Mentors" },
-              { num: "150K+", label: "Aspirants Trained" },
-              { num: "1050+", label: "Projects Completed" },
-              { num: "100%", label: "Placement Commitment" },
+              { target: 50, suffix: "+", label: "Expert Mentors" },
+              { target: 150, suffix: "K+", label: "Aspirants Trained" },
+              { target: 1050, suffix: "+", label: "Projects Completed" },
+              { target: 100, suffix: "%", label: "Placement Commitment" },
             ].map((stat, i) => (
-              <div key={i} className="p-6 sm:p-8 rounded-2xl bg-white/10 border border-white/15 backdrop-blur-sm">
-                <div className="text-3xl sm:text-4xl lg:text-5xl font-black text-white">
-                  {stat.num}
+              <div key={i} className="p-6 sm:p-8 rounded-2xl bg-white/10 border border-white/15 backdrop-blur-sm hover:-translate-y-1 transition duration-300">
+                <div className="measurable-number font-black text-white">
+                  <CountUpStat target={stat.target} suffix={stat.suffix} />
                 </div>
-                <div className="text-xs sm:text-sm text-[#EEF6FC] font-semibold mt-2">
+                <div className="measurable-label text-[#EEF6FC] font-semibold mt-2">
                   {stat.label}
                 </div>
               </div>
@@ -1118,9 +1232,15 @@ export default function HomePage() {
                   <input
                     type="tel"
                     required
-                    placeholder="Mobile (+91)"
+                    maxLength={10}
+                    inputMode="numeric"
+                    pattern="[6-9][0-9]{9}"
+                    placeholder="10-Digit Mobile"
                     value={quickForm.phone}
-                    onChange={(e) => setQuickForm({ ...quickForm, phone: e.target.value })}
+                    onChange={(e) => {
+                      const cleaned = e.target.value.replace(/\D/g, "").replace(/^(?:91|0)/, "").slice(0, 10);
+                      setQuickForm({ ...quickForm, phone: cleaned });
+                    }}
                     className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-[#E2E8F0] focus:outline-none focus:border-[#0071BC] bg-white text-[#20243A]"
                   />
                   <select
@@ -1130,7 +1250,7 @@ export default function HomePage() {
                   >
                     <option value="MERN Full Stack Development">MERN Full Stack</option>
                     <option value="Python AI & ML Track">Python AI &amp; ML</option>
-                    <option value="Summer Training 2026">Summer Training 2026</option>
+                    <option value="Winter Training 2026">Winter Training 2026</option>
                     <option value="Java Full Stack Development">Java Full Stack</option>
                     <option value="Data Analytics & Power BI">Data Analytics</option>
                     <option value="ASP.NET Core & C#">ASP.NET Core</option>
@@ -1178,11 +1298,10 @@ export default function HomePage() {
 
           <div className="overflow-hidden py-3">
             <div className="flex gap-5 sm:gap-6 overflow-x-auto pb-2">
-              {[...trainingPrograms, ...trainingPrograms].map((prog, i) => {
-                const origIdx = i % trainingPrograms.length;
+              {trainingPrograms.map((prog, origIdx) => {
                 return (
                   <div
-                    key={i}
+                    key={origIdx}
                     className="w-[240px] sm:w-[255px] lg:w-[265px] xl:w-[275px] shrink-0 bg-white rounded-2xl border border-[#E2E8F0] overflow-hidden hover:border-[#0071BC] hover:shadow-xl transition-all duration-300 flex flex-col justify-between group hover:-translate-y-1"
                   >
                     <div>

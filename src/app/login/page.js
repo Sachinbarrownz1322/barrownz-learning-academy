@@ -259,6 +259,15 @@ function LoginContent() {
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             </p>
+            <div className="flex items-center justify-center gap-3 pt-1">
+              <Link href="/Home/VerifyStudent" className="text-[11px] font-bold text-[#2E3192] hover:underline">
+                Verify Student
+              </Link>
+              <span>•</span>
+              <Link href="/Home/VerifyCertificate" className="text-[11px] font-bold text-emerald-700 hover:underline">
+                Verify Certificate
+              </Link>
+            </div>
           </div>
         )}
       </div>

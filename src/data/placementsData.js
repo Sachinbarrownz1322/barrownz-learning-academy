@@ -84,7 +84,7 @@ export const placementsList = [
   },
   {
     name: "Ritik Kumar Rai",
-    role: "ASP .Net Developer",
+    role: "ASP.NET Developer",
     company: "Barrownz Group",
     category: ".NET",
     badge: "Enterprise .NET"

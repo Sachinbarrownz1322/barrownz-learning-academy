@@ -106,17 +106,6 @@ export default function TrainingSyllabusPage() {
                 <Eye className="w-3.5 h-3.5 text-[#0071BC]" />
                 <span>View PDF</span>
               </button>
-
-              <a
-                href={s.pdf}
-                target="_blank"
-                rel="noreferrer"
-                className="bg-white hover:bg-[#F4F7FC] text-[#20243A] border border-[#E2E8F0] text-xs font-bold px-3.5 py-2.5 rounded-xl transition flex items-center gap-1.5"
-                title="Open PDF in new tab"
-              >
-                <ExternalLink className="w-3.5 h-3.5 text-[#0071BC]" />
-                <span>Open</span>
-              </a>
             </div>
           </div>
         ))}

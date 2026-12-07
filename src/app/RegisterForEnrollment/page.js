@@ -218,6 +218,10 @@ export default function RegisterForEnrollmentPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!/^[6-9]\d{9}$/.test(formData.phone)) {
+      setError("Please enter a valid 10-digit mobile number.");
+      return;
+    }
     if (!emailVerified) {
       setError("Please verify your Email ID via OTP before submitting.");
       return;
@@ -282,12 +286,20 @@ export default function RegisterForEnrollmentPage() {
               Create your permanent Student OTR ID to access your Student Portal, assessments &amp; certificates.
             </p>
           </div>
-          <Link
-            href="/login?mode=student"
-            className="self-start sm:self-center text-xs font-bold text-[#0071BC] hover:underline whitespace-nowrap"
-          >
-            Already have an OTR? Sign In
-          </Link>
+          <div className="flex flex-wrap items-center gap-3 self-start sm:self-center">
+            <Link href="/Home/VerifyStudent" className="text-xs font-bold text-[#2E3192] hover:underline whitespace-nowrap">
+              Verify Student
+            </Link>
+            <Link href="/Home/VerifyCertificate" className="text-xs font-bold text-emerald-700 hover:underline whitespace-nowrap">
+              Verify Certificate
+            </Link>
+            <Link
+              href="/login?mode=student"
+              className="text-xs font-bold text-[#0071BC] hover:underline whitespace-nowrap"
+            >
+              Already have an OTR? Sign In
+            </Link>
+          </div>
         </div>
 
         {/* Centered OTR Form Card */}
@@ -487,8 +499,14 @@ export default function RegisterForEnrollmentPage() {
                         <input
                           type="tel"
                           required
+                          maxLength={10}
+                          inputMode="numeric"
+                          pattern="[6-9][0-9]{9}"
                           value={formData.phone}
-                          onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                          onChange={(e) => {
+                            const cleaned = e.target.value.replace(/\D/g, "").replace(/^(?:91|0)/, "").slice(0, 10);
+                            setFormData({ ...formData, phone: cleaned });
+                          }}
                           placeholder="9076760009"
                           className="w-full text-xs sm:text-sm px-3.5 py-3 rounded-xl border border-[#E2E8F0] bg-[#F4F7FC] focus:bg-white focus:outline-none focus:border-[#0071BC] transition"
                         />

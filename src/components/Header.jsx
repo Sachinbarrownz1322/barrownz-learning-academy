@@ -250,22 +250,6 @@ export default function Header() {
           {/* Portals, Brochures, Verification & Socials */}
           <div className="flex flex-wrap items-center justify-center md:justify-end gap-1.5 sm:gap-2 flex-shrink-0">
             <Link
-              href="/Home/VerifyStudent"
-              className="inline-flex items-center gap-1.5 bg-[#0071BC] hover:bg-[#005a96] text-white px-2.5 py-1 rounded-md text-[11px] sm:text-xs font-bold tracking-wide transition shadow-sm hover:shadow hover:-translate-y-0.5 whitespace-nowrap"
-            >
-              <User className="w-3.5 h-3.5" />
-              <span>Verify Student</span>
-            </Link>
-
-            <Link
-              href="/Home/VerifyCertificate"
-              className="inline-flex items-center gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white px-2.5 py-1 rounded-md text-[11px] sm:text-xs font-bold tracking-wide transition shadow-sm hover:shadow hover:-translate-y-0.5 whitespace-nowrap"
-            >
-              <ClipboardCheck className="w-3.5 h-3.5 text-emerald-200" />
-              <span>Verify Certificate</span>
-            </Link>
-
-            <Link
               href="/Home/TrainingSyllabus"
               className="hidden md:inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-100 hover:text-white border border-slate-700 px-2.5 py-1 rounded-md text-[11px] sm:text-xs font-semibold tracking-wide transition shadow-sm hover:shadow hover:-translate-y-0.5 whitespace-nowrap"
             >
