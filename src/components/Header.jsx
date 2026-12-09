@@ -660,6 +660,15 @@ export default function Header() {
               >
                 <span className="whitespace-nowrap flex-shrink-0">Blogs</span>
               </Link>
+
+              {/* 8. CAREERS */}
+              <Link
+                href="/careers"
+                className={`px-2 xl:px-2.5 py-2 rounded-lg text-[14px] 2xl:text-[15px] transition-all whitespace-nowrap flex-shrink-0 ${pathname?.startsWith("/careers") ? "text-[#2E3192] font-bold bg-[#EAF4FC]" : "hover:text-[#2E3192] hover:bg-slate-50"
+                  }`}
+              >
+                <span className="whitespace-nowrap flex-shrink-0">Careers</span>
+              </Link>
             </div>
 
             {/* Desktop Action CTAs - whitespace-nowrap and flex-shrink-0 so they never wrap onto two lines */}
@@ -880,9 +889,18 @@ export default function Header() {
             <Link
               href="/blog"
               onClick={() => setMobileMenuOpen(false)}
-              className="block py-2 text-sm font-bold text-slate-900 hover:text-[#2E3192]"
+              className="block py-2 border-b border-slate-100 text-sm font-bold text-slate-900 hover:text-[#2E3192]"
             >
               Blogs
+            </Link>
+
+            {/* Mobile Careers */}
+            <Link
+              href="/careers"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block py-2 text-sm font-bold text-slate-900 hover:text-[#2E3192]"
+            >
+              Careers
             </Link>
 
             <div className="pt-4 flex flex-col gap-2.5">

@@ -87,11 +87,11 @@ export const websiteData = {
       slug: "/winter-training-in-lucknow",
       desc: "Fast-track 4-week winter bootcamp covering core and advanced concepts.",
       subitems: [
-        { name: "Web Development Winter Track", slug: "/web-development-course-in-lucknow" },
-        { name: "Python Programming Winter Track", slug: "/summer-training-in-lucknow" },
-        { name: "Android App Development Track", slug: "/summer-training-in-lucknow" },
-        { name: "ASP.NET Core & C# Winter Track", slug: "/summer-training-in-lucknow" },
-        { name: "Data Science & ML Winter Track", slug: "/data-analytics-course-lucknow" },
+        { name: "Web Development Winter Track", slug: "/winter-training-in-lucknow" },
+        { name: "Python Programming Winter Track", slug: "/winter-training-in-lucknow" },
+        { name: "Android App Development Track", slug: "/winter-training-in-lucknow" },
+        { name: "ASP.NET Core & C# Winter Track", slug: "/winter-training-in-lucknow" },
+        { name: "Data Science & ML Winter Track", slug: "/winter-training-in-lucknow" },
       ]
     },
     {

@@ -51,6 +51,11 @@ export default function ContactPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSubmitError("");
+    const phoneDigits = formData.phone.replace(/\D/g, "");
+    if (/[^0-9+\s()-]/.test(formData.phone) || phoneDigits.length < 10 || phoneDigits.length > 15) {
+      setSubmitError("Please enter a valid phone number (10 to 15 digits, numbers/+ only).");
+      return;
+    }
     if (formData.captchaInput.trim().toUpperCase() !== captchaCode.toUpperCase()) {
       setCaptchaError(true);
       return;
@@ -237,7 +242,7 @@ export default function ContactPage() {
             </div>
 
             {/* ─── RIGHT: GET IN TOUCH FORM (7 Cols) ─── */}
-            <div className="lg:col-span-7 bg-white rounded-2xl border border-gray-200 p-6 sm:p-8 shadow-sm">
+            <div className="lg:col-span-7 bg-white rounded-2xl border border-gray-200 p-6 sm:p-8 shadow-lg max-w-xl mx-auto w-full">
               <div className="mb-6">
                 <h3 className="text-xl sm:text-2xl font-extrabold text-gray-900">
                   Get in Touch
@@ -322,6 +327,8 @@ export default function ContactPage() {
                         type="tel"
                         placeholder="9076760009"
                         value={formData.phone}
+                        minLength={10}
+                        maxLength={18}
                         onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                         className="w-full text-xs px-3 py-2.5 focus:outline-none"
                       />
@@ -340,11 +347,23 @@ export default function ContactPage() {
                       className="w-full text-xs border border-gray-300 rounded-lg px-3 py-2.5 focus:outline-none focus:border-[#2E3192] text-gray-700"
                     >
                       <option value="">--Select a Course--</option>
-                      {courseOptions.map((opt, i) => (
-                        <option key={i} value={opt}>
-                          {opt}
-                        </option>
-                      ))}
+                      {Array.from(new Set(courseOptions.map((o) => o.trim()).filter(Boolean))).map((opt, i) => {
+                        const acronyms = new Set(["MERN", "PHP", "SEO", "SMO", "PPC", "UI/UX", "AI", "SQL", "DBMS", "IT", "BLA", "ASP.NET", ".NET", "C++", "C#"]);
+                        const label = opt
+                          .split(/\s+/)
+                          .map((w) => {
+                            const upper = w.toUpperCase();
+                            if (acronyms.has(upper)) return upper;
+                            if (upper === "AUTOCAD") return "AutoCAD";
+                            return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+                          })
+                          .join(" ");
+                        return (
+                          <option key={i} value={opt}>
+                            {label}
+                          </option>
+                        );
+                      })}
                     </select>
                   </div>
 

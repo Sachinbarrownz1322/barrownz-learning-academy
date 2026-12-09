@@ -113,7 +113,7 @@ export default function BlogDetailPage({ params }) {
             </article>
 
             {/* Sidebar */}
-            <aside className="lg:col-span-4 space-y-6">
+            <aside className="lg:col-span-4 space-y-6 lg:sticky lg:top-24 lg:self-start">
               <div className="bg-gradient-to-br from-[#20243A] to-[#2E3192] text-white p-6 rounded-2xl shadow-md space-y-4">
                 <h2 className="text-base font-bold">Start Practical IT Training</h2>
                 <p className="text-xs text-slate-300 leading-relaxed">

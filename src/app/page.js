@@ -118,15 +118,15 @@ const upcomingBatches = [
 
 /* ─── RECENT PLACEMENTS ─── */
 const recentPlacements = [
-  { name: "Ayush Srivastava", role: "Software Developer", company: "HCL Tech", image: "/images/placements/ayush-srivastava.jpg", logo: "/images/hcl.png" },
-  { name: "Arti Jaiswal", role: "Support Engineer", company: "Amazon", image: "/images/placements/arti-jaiswal.jpg", logo: "/images/slide-1.png" },
-  { name: "Om Shiva Rana", role: "Software Developer", company: "Techvizo, Mumbai", image: "/images/placements/om-shiva-rana.jpg", logo: "/images/slide-2.png" },
-  { name: "Faizal Khan", role: "Java Developer", company: "Barrownz Pearl Web", image: "/images/placements/faizal-khan.jpg", logo: "/images/logo/logo.png" },
-  { name: "Anjali Singh", role: "Web Developer", company: "Core Solution, Lucknow", image: "/images/placements/anjali-singh.jpg", logo: "/images/slide-3.jpg" },
-  { name: "Swekchha Singh", role: "Digital Marketing Executive", company: "Digi Explorer", image: "/images/placements/swekchha-singh.jpg", logo: "/images/slide-4.jpg" },
-  { name: "Aryan Gupta", role: "Junior Java Developer", company: "Barrownz Pearl Web", image: "/images/placements/ayush-srivastava.jpg", logo: "/images/slide-5.png" },
-  { name: "Mohd Anas", role: "Junior Java Developer", company: "Barrownz Pearl Web", image: "/images/placements/faizal-khan.jpg", logo: "/images/slide-1.png" },
-  { name: "Ritik Kumar Rai", role: "ASP .Net Developer", company: "Barrownz Group", image: "/images/placements/om-shiva-rana.jpg", logo: "/images/logo/logo.png" },
+  { name: "Ayush Srivastava", role: "Software Developer", company: "HCL Tech", image: "/images/slide-1.png", logo: "/images/hcl.png" },
+  { name: "Arti Jaiswal", role: "Support Engineer", company: "Amazon", image: "/images/slide-2.png", logo: "/images/slide-1.png" },
+  { name: "Om Shiva Rana", role: "Software Developer", company: "Techvizo, Mumbai", image: "/images/slide-3.jpg", logo: "/images/slide-2.png" },
+  { name: "Faizal Khan", role: "Java Developer", company: "Barrownz Pearl Web", image: "/images/slide-4.jpg", logo: "/images/logo/logo.png" },
+  { name: "Anjali Singh", role: "Web Developer", company: "Core Solution, Lucknow", image: "/images/slide-5.png", logo: "/images/slide-3.jpg" },
+  { name: "Swekchha Singh", role: "Digital Marketing Executive", company: "Digi Explorer", image: "/images/slide-1.png", logo: "/images/slide-4.jpg" },
+  { name: "Aryan Gupta", role: "Junior Java Developer", company: "Barrownz Pearl Web", image: "/images/slide-2.png", logo: "/images/slide-5.png" },
+  { name: "Mohd Anas", role: "Junior Java Developer", company: "Barrownz Pearl Web", image: "/images/slide-3.jpg", logo: "/images/slide-1.png" },
+  { name: "Ritik Kumar Rai", role: "ASP .Net Developer", company: "Barrownz Group", image: "/images/slide-4.jpg", logo: "/images/logo/logo.png" },
 ];
 
 /* ─── INDUSTRY TECH STACK ─── */
@@ -517,7 +517,7 @@ export default function HomePage() {
 
   useEffect(() => {
     const apiBase = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
-    fetch(`${apiBase}/public/courses`)
+    fetch(`${apiBase}/public/cms/courses`, { cache: "no-store" })
       .then((r) => r.json())
       .then((data) => {
         const list = Array.isArray(data?.courses) ? data.courses : Array.isArray(data) ? data : [];
@@ -525,12 +525,14 @@ export default function HomePage() {
         if (list.length > 0) {
           setLiveCourses(
             list.map((c, idx) => {
-              let img = c.imageUrl || c.thumbnail || c.image || `/images/slide-${(idx % 5) + 1}.png`;
+              let img = c.imageUrl || c.bannerUrl || `/images/slide-${(idx % 5) + 1}.png`;
               if (img.startsWith("/uploads")) img = `${origin}${img}`;
               return {
-                course: c.title || c.name || "Training Program",
+                course: c.title || "Training Program",
                 tag: c.category || "Live Lab",
-                start: c.duration ? `Duration: ${c.duration}` : "Admissions Open",
+                badge: c.publicPriceLabel || (c.isFeatured ? "Featured" : ""),
+                badgeBg: c.publicPriceLabel ? "bg-amber-400 text-slate-900" : "bg-[#2E3192] text-white",
+                date: c.durationLabel ? `Duration: ${c.durationLabel}` : "Admissions Open",
                 mode: "Classroom / Hybrid",
                 seats: "Limited Seats",
                 image: img,
@@ -977,14 +979,6 @@ export default function HomePage() {
                         className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-[#20243A]/60 via-transparent to-black/15" />
-
-                      <span className={`absolute top-3 left-3 text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-md shadow-sm ${b.badgeBg}`}>
-                        {b.badge}
-                      </span>
-
-                      <span className="absolute top-3 right-3 text-[10px] font-bold bg-[#20243A]/75 backdrop-blur-md text-white px-2 py-0.5 rounded">
-                        Live Lab
-                      </span>
                     </div>
 
                     <div className="p-5">
