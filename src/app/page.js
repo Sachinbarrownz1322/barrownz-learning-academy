@@ -545,6 +545,9 @@ export default function HomePage() {
   }, []);
   const [quickForm, setQuickForm] = useState({ name: "", phone: "", course: "MERN Full Stack Development" });
   const [heroSlides, setHeroSlides] = useState(slides);
+  const [cmsTechDomains, setCmsTechDomains] = useState(techDomains);
+  const [cmsTrainingPrograms, setCmsTrainingPrograms] = useState(trainingPrograms);
+  const [cmsFaqData, setCmsFaqData] = useState(faqData);
   const [batchCards, setBatchCards] = useState(upcomingBatches);
   const [placementCards, setPlacementCards] = useState(recentPlacements);
   const [totalPlacementsCount, setTotalPlacementsCount] = useState(recentPlacements.length);
@@ -601,6 +604,15 @@ export default function HomePage() {
     fetchPublicCms("/bootstrap").then((cms) => {
       if (!cms) return;
       if (cms.heroSlides?.length > 0) {
+        if (Array.isArray(cms?.sections?.techDomains?.items) && cms.sections.techDomains.items.length > 0) {
+          setCmsTechDomains(cms.sections.techDomains.items);
+        }
+        if (Array.isArray(cms?.sections?.trainingPrograms?.items) && cms.sections.trainingPrograms.items.length > 0) {
+          setCmsTrainingPrograms(cms.sections.trainingPrograms.items);
+        }
+        if (Array.isArray(cms?.sections?.faqs?.items) && cms.sections.faqs.items.length > 0) {
+          setCmsFaqData(cms.sections.faqs.items);
+        }
         setHeroSlides(
           cms.heroSlides.map((s) => ({
             src: resolveCmsMediaUrl(s.desktopImageUrl),
@@ -1134,7 +1146,7 @@ export default function HomePage() {
           </div>
 
           <div className="space-y-10 sm:space-y-12">
-            {techDomains.map((domain, idx) => (
+            {cmsTechDomains.map((domain, idx) => (
               <div key={idx} className="space-y-4">
                 <div className="flex items-center gap-3 sm:gap-4">
                   <h3 className="text-base sm:text-lg font-extrabold text-[#2E3192]">{domain.category}</h3>
@@ -1292,7 +1304,7 @@ export default function HomePage() {
 
           <div className="overflow-hidden py-3">
             <div className="flex gap-5 sm:gap-6 overflow-x-auto pb-2">
-              {trainingPrograms.map((prog, origIdx) => {
+              {cmsTrainingPrograms.map((prog, origIdx) => {
                 return (
                   <div
                     key={origIdx}
@@ -1427,7 +1439,7 @@ export default function HomePage() {
             </div>
 
             <div className="lg:col-span-7 space-y-3 lg:min-h-[430px]">
-              {faqData.map((f, idx) => {
+              {cmsFaqData.map((f, idx) => {
                 const isOpen = activeFaq === idx;
                 return (
                   <div key={idx} className="bg-white rounded-xl border border-[#E2E8F0] overflow-hidden shadow-sm">

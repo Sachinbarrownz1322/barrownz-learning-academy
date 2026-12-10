@@ -129,16 +129,20 @@ export default function VerifyCertificatePage() {
                   <span className="font-mono font-semibold">{result.certificate.otrNumber}</span>
                 </div>
               )}
-              <div>
+              {(result.certificate.courseTitle && result.certificate.courseTitle !== 'N/A') && <div>
                 <span className="text-[#64748B] block text-[10px]">Program / Course</span>
                 <span className="font-bold">{result.certificate.courseTitle}</span>
-              </div>
+              </div>}
               <div>
-                <span className="text-[#64748B] block text-[10px]">Type & Grade</span>
+                <span className="text-[#64748B] block text-[10px]">Certificate Type</span>
                 <span className="font-semibold">
-                  {result.certificate.certificateType} • Grade: {result.certificate.gradeOrScore}
+                  {String(result.certificate.certificateType || '').replaceAll('_', ' ')}{result.certificate.certificateType === 'ACHIEVEMENT' && result.certificate.gradeOrScore ? ` • ${result.certificate.gradeOrScore}` : ''}
                 </span>
               </div>
+              {Object.entries(result.certificate.eventData || {}).filter(([,value])=>String(value || '').trim()).map(([key,value])=><div key={key}>
+                <span className="text-[#64748B] block text-[10px]">{{assessmentName:'Assessment / Quiz',workshopName:'Workshop',seminarName:'Seminar',eventName:'Event',eventDate:'Event Date',eventVenue:'Venue',eventTopic:'Topic',eventDuration:'Event Duration',trainerName:'Trainer',speakerName:'Speaker',score:'Score',grade:'Grade',rank:'Rank',achievement:'Achievement'}[key] || key}</span>
+                <span className="font-semibold">{value}</span>
+              </div>)}
               <div>
                 <span className="text-[#64748B] block text-[10px]">Issue Date</span>
                 <span className="font-semibold">
