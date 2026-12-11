@@ -52,7 +52,7 @@ export default function CourseDetailTemplate({
     <div className="w-full bg-[#F4F7FC] text-[#20243A]">
       {/* 1 & 2. BREADCRUMB + SPLIT COURSE HERO */}
       <section className="bg-white border-b border-[#E2E8F0] py-10 sm:py-14 lg:py-16">
-        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8">
           {/* Breadcrumbs */}
           <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-[#64748B] mb-6 flex-wrap">
             <Link href="/" className="hover:text-[#0071BC] font-medium transition">Home</Link>
@@ -135,7 +135,7 @@ export default function CourseDetailTemplate({
 
       {/* MAIN CONTENT + STICKY SIDEBAR */}
       <section className="py-12 sm:py-16">
-        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
             {/* Left Main Sections */}
             <div className="lg:col-span-8 space-y-8">
@@ -352,7 +352,7 @@ export default function CourseDetailTemplate({
 
       {/* 12. BOTTOM ADMISSION CTA */}
       <section className="py-12 bg-gradient-to-r from-[#2E3192] to-[#0071BC] text-white">
-        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-5 text-center md:text-left">
+        <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-5 text-center md:text-left">
           <div>
             <h2 className="font-display text-xl sm:text-2xl font-extrabold">Ready to Start {category}?</h2>
             <p className="text-xs sm:text-sm text-[#EEF6FC] mt-1">

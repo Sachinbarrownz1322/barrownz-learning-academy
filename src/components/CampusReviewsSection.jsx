@@ -158,7 +158,7 @@ export default function CampusReviewsSection({ showMap = true, compact = false }
 
   return (
     <section className="py-16 px-4 bg-[#F4F7FC] border-t border-b border-[#E2E8F0]">
-      <div className="max-w-[1400px] mx-auto space-y-12">
+      <div className="max-w-[1600px] mx-auto px-4 sm:px-8 lg:px-14 space-y-12">
         {/* Section Heading */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>

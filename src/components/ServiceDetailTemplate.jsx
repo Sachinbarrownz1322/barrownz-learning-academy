@@ -39,7 +39,7 @@ export default function ServiceDetailTemplate({
     <div className="w-full bg-[#F4F7FC] text-[#20243A]">
       {/* 1. EDITORIAL HERO */}
       <section className="bg-white border-b border-[#E2E8F0] py-12 sm:py-16">
-        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8">
           <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-[#64748B] mb-5 flex-wrap">
             <Link href="/" className="hover:text-[#0071BC] transition">Home</Link>
             <ChevronRight className="w-3.5 h-3.5" />
@@ -111,7 +111,7 @@ export default function ServiceDetailTemplate({
 
       {/* 2. CAPABILITIES & OTHER SERVICES SIDEBAR */}
       <section className="py-12 sm:py-16">
-        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
             <div className="lg:col-span-8 space-y-8">
               {/* Deliverables */}

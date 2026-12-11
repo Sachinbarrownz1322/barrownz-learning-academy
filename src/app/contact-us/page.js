@@ -169,7 +169,7 @@ export default function ContactPage() {
           2. CONTACT DETAILS & GET IN TOUCH FORM
       ════════════════════════════════════════════════════════ */}
       <section className="py-16 px-4 bg-white">
-        <div className="max-w-[1400px] mx-auto">
+        <div className="max-w-[1600px] mx-auto px-4 sm:px-8 lg:px-14">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
             
             {/* ─── LEFT: DIRECT CONTACT DETAILS (5 Cols) ─── */}

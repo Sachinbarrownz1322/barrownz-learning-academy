@@ -37,7 +37,7 @@ export default function PublicCoursesPage() {
 
   return (
     <div className="min-h-screen bg-[#f4f7fc] py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-6xl mx-auto space-y-8">
+      <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         <div className="text-center space-y-2">
           <h1 className="text-3xl sm:text-4xl font-extrabold text-[#2E3192]">
             Our Training Courses
