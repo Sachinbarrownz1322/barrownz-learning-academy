@@ -136,9 +136,15 @@ export default function VerifyCertificatePage() {
               <div>
                 <span className="text-[#64748B] block text-[10px]">Certificate Type</span>
                 <span className="font-semibold">
-                  {String(result.certificate.certificateType || '').replaceAll('_', ' ')}{result.certificate.certificateType === 'ACHIEVEMENT' && result.certificate.gradeOrScore ? ` • ${result.certificate.gradeOrScore}` : ''}
+                  {String(result.certificate.certificateType || '').replaceAll('_', ' ')}
                 </span>
               </div>
+              {['MERIT', 'ACHIEVEMENT'].includes(result.certificate.certificateType) && result.certificate.gradeOrScore && (
+                <div>
+                  <span className="text-[#64748B] block text-[10px]">Grade / Score</span>
+                  <span className="font-semibold">{result.certificate.gradeOrScore}</span>
+                </div>
+              )}
               {Object.entries(result.certificate.eventData || {}).filter(([,value])=>String(value || '').trim()).map(([key,value])=><div key={key}>
                 <span className="text-[#64748B] block text-[10px]">{{assessmentName:'Assessment / Quiz',workshopName:'Workshop',seminarName:'Seminar',eventName:'Event',eventDate:'Event Date',eventVenue:'Venue',eventTopic:'Topic',eventDuration:'Event Duration',trainerName:'Trainer',speakerName:'Speaker',score:'Score',grade:'Grade',rank:'Rank',achievement:'Achievement'}[key] || key}</span>
                 <span className="font-semibold">{value}</span>
