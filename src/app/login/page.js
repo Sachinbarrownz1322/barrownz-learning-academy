@@ -80,6 +80,10 @@ function LoginContent() {
   useEffect(() => {
     setError("");
     try {
+      if (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("logged_out") === "1") {
+        localStorage.removeItem("bla_active_session");
+        return;
+      }
       const raw = localStorage.getItem("bla_active_session");
       if (!raw) return;
       const session = JSON.parse(raw);
