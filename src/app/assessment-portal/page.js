@@ -302,7 +302,7 @@ export default function AssessmentPortalPage() {
           <button
             type="button"
             onClick={() => setStarted(false)}
-            className="mt-7 inline-flex items-center justify-center gap-2 bg-[#0d8b84] hover:bg-[#0a756f] text-white font-semibold px-6 py-3 rounded-lg transition-colors cursor-pointer"
+            className="mt-7 inline-flex items-center justify-center gap-2 bg-[#0071BC] hover:bg-[#2E3192] text-white font-semibold px-6 py-3 rounded-lg transition-colors cursor-pointer"
           >
             ← Back to Assessment Portal
           </button>
@@ -320,11 +320,11 @@ export default function AssessmentPortalPage() {
             Assessment Portal
           </h1>
           <div className="mt-2.5 flex items-center justify-center gap-3">
-            <span className="h-[2px] w-10 bg-[#0d8b84]" />
-            <p className="text-sm sm:text-base font-medium text-[#0d8b84]">
+            <span className="h-[2px] w-10 bg-[#0071BC]" />
+            <p className="text-sm sm:text-base font-medium text-[#0071BC]">
               Welcome! Let&apos;s get you started
             </p>
-            <span className="h-[2px] w-10 bg-[#0d8b84]" />
+            <span className="h-[2px] w-10 bg-[#0071BC]" />
           </div>
         </div>
 
@@ -343,7 +343,7 @@ export default function AssessmentPortalPage() {
                   handleChange("mobile", e.target.value.replace(/\D/g, ""))
                 }
                 placeholder="10 Digit Mobile Number"
-                className="w-full rounded-xl border border-slate-200 bg-[#f8fafc] px-4 py-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-[#0d8b84] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0d8b84]/15"
+                className="w-full rounded-xl border border-slate-200 bg-[#f8fafc] px-4 py-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-[#0071BC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0071BC]/15"
               />
               {errors.mobile && (
                 <p className="mt-1 text-xs text-red-500">{errors.mobile}</p>
@@ -359,7 +359,7 @@ export default function AssessmentPortalPage() {
                 value={form.name}
                 onChange={(e) => handleChange("name", e.target.value)}
                 placeholder="Enter Your Full Name"
-                className="w-full rounded-xl border border-slate-200 bg-[#f8fafc] px-4 py-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-[#0d8b84] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0d8b84]/15"
+                className="w-full rounded-xl border border-slate-200 bg-[#f8fafc] px-4 py-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-[#0071BC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0071BC]/15"
               />
               {errors.name && (
                 <p className="mt-1 text-xs text-red-500">{errors.name}</p>
@@ -377,7 +377,7 @@ export default function AssessmentPortalPage() {
               value={form.email}
               onChange={(e) => handleChange("email", e.target.value)}
               placeholder="Enter Your Email Address"
-              className="w-full rounded-xl border border-slate-200 bg-[#f8fafc] px-4 py-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-[#0d8b84] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0d8b84]/15"
+              className="w-full rounded-xl border border-slate-200 bg-[#f8fafc] px-4 py-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-[#0071BC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0071BC]/15"
             />
             {errors.email && (
               <p className="mt-1 text-xs text-red-500">{errors.email}</p>
@@ -392,7 +392,7 @@ export default function AssessmentPortalPage() {
             <select
               value={form.college}
               onChange={(e) => handleChange("college", e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-[#f8fafc] px-4 py-3 text-sm text-slate-800 focus:border-[#0d8b84] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0d8b84]/15"
+              className="w-full rounded-xl border border-slate-200 bg-[#f8fafc] px-4 py-3 text-sm text-slate-800 focus:border-[#0071BC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0071BC]/15"
             >
               <option value="">Choose College</option>
               {COLLEGES.map((c) => (
@@ -415,7 +415,7 @@ export default function AssessmentPortalPage() {
               <select
                 value={form.currentYear}
                 onChange={(e) => handleChange("currentYear", e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-[#f8fafc] px-4 py-3 text-sm text-slate-800 focus:border-[#0d8b84] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0d8b84]/15"
+                className="w-full rounded-xl border border-slate-200 bg-[#f8fafc] px-4 py-3 text-sm text-slate-800 focus:border-[#0071BC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0071BC]/15"
               >
                 <option value="">Choose Year</option>
                 {YEARS.map((y) => (
@@ -438,7 +438,7 @@ export default function AssessmentPortalPage() {
               <select
                 value={form.course}
                 onChange={(e) => handleChange("course", e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-[#f8fafc] px-4 py-3 text-sm text-slate-800 focus:border-[#0d8b84] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0d8b84]/15"
+                className="w-full rounded-xl border border-slate-200 bg-[#f8fafc] px-4 py-3 text-sm text-slate-800 focus:border-[#0071BC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0071BC]/15"
               >
                 <option value="">Choose Course</option>
                 {COURSES.map((c) => (
@@ -470,7 +470,7 @@ export default function AssessmentPortalPage() {
                 handleChange("assessmentCode", e.target.value.toUpperCase())
               }
               placeholder="E N T E R   C O D E"
-              className="w-full rounded-xl border border-slate-200 bg-[#f8fafc] px-4 py-3.5 text-center text-sm font-semibold tracking-[0.25em] text-slate-800 placeholder:text-slate-400 placeholder:tracking-[0.25em] focus:border-[#0d8b84] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0d8b84]/15"
+              className="w-full rounded-xl border border-slate-200 bg-[#f8fafc] px-4 py-3.5 text-center text-sm font-semibold tracking-[0.25em] text-slate-800 placeholder:text-slate-400 placeholder:tracking-[0.25em] focus:border-[#0071BC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0071BC]/15"
             />
             {errors.assessmentCode && (
               <p className="mt-1 text-xs text-red-500">
@@ -483,7 +483,7 @@ export default function AssessmentPortalPage() {
           <div className="pt-2">
             <button
               type="submit"
-              className="w-full rounded-xl bg-[#0d8b84] hover:bg-[#0a756f] text-white font-bold text-sm sm:text-base py-3.5 px-6 flex items-center justify-center gap-2 transition-colors shadow-sm cursor-pointer"
+              className="w-full rounded-xl bg-[#0071BC] hover:bg-[#2E3192] text-white font-bold text-sm sm:text-base py-3.5 px-6 flex items-center justify-center gap-2 transition-colors shadow-sm cursor-pointer"
             >
               <span>START ASSESSMENT</span>
               <span aria-hidden="true">→</span>
