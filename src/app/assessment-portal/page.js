@@ -156,11 +156,136 @@ export default function AssessmentPortalPage() {
     const correctCount = quizResult.correctCount ?? reviewList.filter((r) => r.isCorrect).length;
     const wrongCount = quizResult.wrongCount ?? reviewList.filter((r) => !r.isCorrect && r.selectedOption).length;
     const unansweredCount = quizResult.unansweredCount ?? reviewList.filter((r) => !r.selectedOption).length;
+    const pct = Number(quizResult.percentage || 0);
+    const gradeInfo =
+      pct >= 90
+        ? { grade: "A+", label: "Outstanding" }
+        : pct >= 80
+          ? { grade: "A", label: "Excellent" }
+          : pct >= 70
+            ? { grade: "B+", label: "Very Good" }
+            : pct >= 60
+              ? { grade: "B", label: "Good" }
+              : pct >= 50
+                ? { grade: "C", label: "Satisfactory" }
+                : { grade: "P", label: "Participation" };
+    const certTitle = quizResult.passed ? "Certificate of Completion" : "Certificate of Participation";
+    const issuedDate = new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "long", year: "numeric" });
+
+    const handleDownloadCertificateImage = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 1600;
+      canvas.height = 1120;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+
+      // Background
+      const grad = ctx.createLinearGradient(0, 0, 1600, 1120);
+      grad.addColorStop(0, "#FAFBFD");
+      grad.addColorStop(0.5, "#FFFFFF");
+      grad.addColorStop(1, "#F2F6FC");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 1600, 1120);
+
+      // Outer Navy Border
+      ctx.strokeStyle = "#2E3192";
+      ctx.lineWidth = 18;
+      ctx.strokeRect(36, 36, 1528, 1048);
+
+      // Inner Gold Border
+      ctx.strokeStyle = "#C89B3C";
+      ctx.lineWidth = 5;
+      ctx.strokeRect(62, 62, 1476, 996);
+
+      ctx.textAlign = "center";
+
+      // Academy Name
+      ctx.fillStyle = "#0071BC";
+      ctx.font = "bold 28px Arial, sans-serif";
+      ctx.fillText("BARROWNZ LEARNING ACADEMY", 800, 165);
+
+      // Certificate Title
+      ctx.fillStyle = "#2E3192";
+      ctx.font = "bold 56px Georgia, serif";
+      ctx.fillText(certTitle.toUpperCase(), 800, 245);
+
+      // Divider line
+      ctx.fillStyle = "#C89B3C";
+      ctx.fillRect(650, 275, 300, 5);
+
+      // Subtitle
+      ctx.fillStyle = "#64748B";
+      ctx.font = "600 22px Arial, sans-serif";
+      ctx.fillText("THIS IS PROUDLY PRESENTED TO", 800, 355);
+
+      // Student Name
+      ctx.fillStyle = "#0F172A";
+      ctx.font = "bold 64px Georgia, serif";
+      ctx.fillText(String(form.name || "Student").trim(), 800, 445);
+
+      // College
+      if (form.college) {
+        ctx.fillStyle = "#64748B";
+        ctx.font = "500 22px Arial, sans-serif";
+        ctx.fillText(String(form.college), 800, 490);
+      }
+
+      // Description
+      ctx.fillStyle = "#334155";
+      ctx.font = "400 26px Arial, sans-serif";
+      ctx.fillText("for successfully participating in and completing the", 800, 575);
+      ctx.fillStyle = "#2E3192";
+      ctx.font = "bold 32px Arial, sans-serif";
+      ctx.fillText(`${assessmentData?.title || "Assessment"} Assessment`, 800, 625);
+      ctx.fillStyle = "#334155";
+      ctx.font = "400 24px Arial, sans-serif";
+      ctx.fillText("conducted by Barrownz Learning Academy.", 800, 670);
+
+      // Grade Badge
+      ctx.fillStyle = "#FFFDF7";
+      ctx.strokeStyle = "#C89B3C";
+      ctx.lineWidth = 3;
+      ctx.fillRect(530, 725, 540, 84);
+      ctx.strokeRect(530, 725, 540, 84);
+      ctx.fillStyle = "#2E3192";
+      ctx.font = "bold 30px Arial, sans-serif";
+      ctx.fillText(`AWARDED GRADE: ${gradeInfo.grade} (${gradeInfo.label})`, 800, 778);
+
+      // Footer
+      ctx.strokeStyle = "#CBD5E1";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(140, 895);
+      ctx.lineTo(1460, 895);
+      ctx.stroke();
+
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#1E293B";
+      ctx.font = "bold 24px Arial, sans-serif";
+      ctx.fillText(issuedDate, 160, 950);
+      ctx.fillStyle = "#64748B";
+      ctx.font = "600 18px Arial, sans-serif";
+      ctx.fillText("DATE OF ISSUE", 160, 982);
+
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#2E3192";
+      ctx.font = "bold 24px Arial, sans-serif";
+      ctx.fillText("Barrownz Learning Academy", 1440, 950);
+      ctx.fillStyle = "#64748B";
+      ctx.font = "600 18px Arial, sans-serif";
+      ctx.fillText("AUTHORIZED SIGNATORY", 1440, 982);
+
+      const link = document.createElement("a");
+      const safeName = String(form.name || "student").trim().replace(/\s+/g, "-").toLowerCase();
+      link.download = `BLA-Certificate-${safeName}.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    };
 
     return (
-      <div className="min-h-screen bg-gradient-to-b from-[#eef4fb] to-[#f8fafc] px-4 py-10">
-        <div className="max-w-3xl mx-auto space-y-6">
-          <div className="bg-white rounded-3xl shadow-md border border-slate-200/80 p-6 sm:p-10 text-center space-y-6">
+      <div className="min-h-screen bg-gradient-to-b from-[#eef4fb] to-[#f8fafc] px-4 py-10 print:bg-white print:p-0">
+        <div className="max-w-3xl mx-auto space-y-6 print:max-w-none print:space-y-0">
+          <div className="bg-white rounded-3xl shadow-md border border-slate-200/80 p-6 sm:p-10 text-center space-y-6 print:hidden">
             <div className={`w-16 h-16 rounded-2xl flex items-center justify-center mx-auto text-3xl font-bold shadow-sm ${quizResult.passed ? "bg-emerald-50 text-emerald-600 border border-emerald-200" : "bg-blue-50 text-[#0071BC] border border-blue-200"}`}>
               ✓
             </div>
@@ -183,8 +308,8 @@ export default function AssessmentPortalPage() {
                 <span className="text-xl font-extrabold text-[#2E3192]">{quizResult.score} / {quizResult.totalMarks}</span>
               </div>
               <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4">
-                <span className="text-[11px] uppercase font-semibold text-slate-400 block">Percentage</span>
-                <span className="text-xl font-extrabold text-emerald-700">{quizResult.percentage}%</span>
+                <span className="text-[11px] uppercase font-semibold text-slate-400 block">Grade</span>
+                <span className="text-xl font-extrabold text-emerald-700">{gradeInfo.grade}</span>
               </div>
               <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4">
                 <span className="text-[11px] uppercase font-semibold text-slate-400 block">Rank</span>
@@ -192,7 +317,7 @@ export default function AssessmentPortalPage() {
               </div>
               <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4">
                 <span className="text-[11px] uppercase font-semibold text-slate-400 block">Status</span>
-                <span className={`text-sm font-extrabold ${quizResult.passed ? "text-emerald-600" : "text-rose-600"}`}>
+                <span className={`text-sm font-extrabold ${quizResult.passed ? "text-emerald-600" : "text-[#0071BC]"}`}>
                   {quizResult.passed ? "PASSED" : "COMPLETED"}
                 </span>
               </div>
@@ -212,23 +337,67 @@ export default function AssessmentPortalPage() {
                 <span className="text-2xl font-extrabold text-slate-700">{unansweredCount}</span>
               </div>
             </div>
+          </div>
 
-            <div className="mt-4 rounded-2xl border-2 border-[#2E3192]/20 bg-gradient-to-br from-[#F4F7FC] to-white p-6 text-center space-y-2">
-              <p className="text-[11px] font-bold uppercase tracking-widest text-[#0071BC]">
-                Barrownz Learning Academy • Certificate of Participation
+          {/* Dedicated Print-Ready Certificate */}
+          <div className="bg-white rounded-3xl shadow-lg border-4 border-[#2E3192]/20 p-3 sm:p-5 print:shadow-none print:border-0 print:p-0">
+            <div className="rounded-2xl border-2 border-[#C89B3C]/60 bg-gradient-to-br from-[#FAFBFD] via-white to-[#F2F6FC] p-6 sm:p-10 text-center space-y-5 relative">
+              <div className="space-y-1">
+                <p className="text-xs font-extrabold uppercase tracking-[0.25em] text-[#0071BC]">
+                  Barrownz Learning Academy
+                </p>
+                <h2 className="text-2xl sm:text-3xl font-extrabold uppercase tracking-wide text-[#2E3192]">
+                  {certTitle}
+                </h2>
+                <div className="w-24 h-1 bg-gradient-to-r from-[#2E3192] via-[#C89B3C] to-[#0071BC] mx-auto rounded-full mt-2" />
+              </div>
+
+              <p className="text-xs sm:text-sm text-slate-500 uppercase tracking-widest font-semibold">
+                This is proudly presented to
               </p>
-              <h2 className="text-xl font-extrabold text-[#2E3192]">{form.name}</h2>
-              <p className="text-xs text-slate-600">
-                has successfully completed the <strong>{assessmentData?.title}</strong> assessment with{" "}
-                <strong>{quizResult.percentage}%</strong> (Rank #{quizResult.rank}).
+
+              <div className="py-1">
+                <h3 className="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+                  {form.name}
+                </h3>
+                {form.college && (
+                  <p className="text-xs text-slate-500 mt-1">{form.college}</p>
+                )}
+              </div>
+
+              <p className="text-sm text-slate-600 max-w-xl mx-auto leading-relaxed">
+                for successfully participating in and completing the{" "}
+                <strong className="text-[#2E3192]">{assessmentData?.title}</strong> assessment conducted by{" "}
+                <strong>Barrownz Learning Academy</strong>.
               </p>
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="mt-3 inline-flex items-center gap-2 rounded-xl bg-[#2E3192] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#0071BC] transition print:hidden cursor-pointer"
-              >
-                Print / Save Certificate
-              </button>
+
+              <div className="inline-flex items-center gap-3 rounded-2xl border border-[#C89B3C]/40 bg-[#FFFDF7] px-6 py-3 shadow-xs">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Awarded Grade</span>
+                <span className="text-xl font-extrabold text-[#2E3192]">
+                  {gradeInfo.grade} ({gradeInfo.label})
+                </span>
+              </div>
+
+              <div className="pt-6 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500">
+                <div className="text-left">
+                  <p className="font-bold text-slate-700">{issuedDate}</p>
+                  <p className="text-[11px] uppercase tracking-wider">Date of Issue</p>
+                </div>
+                <div className="text-right">
+                  <p className="font-bold text-[#2E3192]">Barrownz Learning Academy</p>
+                  <p className="text-[11px] uppercase tracking-wider">Authorized Signatory</p>
+                </div>
+              </div>
+
+              <div className="pt-2 print:hidden">
+                <button
+                  type="button"
+                  onClick={handleDownloadCertificateImage}
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#2E3192] px-6 py-3 text-xs font-bold text-white hover:bg-[#0071BC] transition shadow-sm cursor-pointer"
+                >
+                  Download Certificate (Image)
+                </button>
+              </div>
             </div>
           </div>
 
