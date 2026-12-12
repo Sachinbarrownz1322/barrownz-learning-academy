@@ -2,7 +2,7 @@
 
 import React, { useRef, useState } from "react";
 import { toPng } from "html-to-image";
-import CertificateTemplate, { ScaledCertificatePreview } from "@/components/certificates/CertificateTemplate";
+import CertificateTemplate, { CERTIFICATE_THEME_PRESETS, ScaledCertificatePreview } from "@/components/certificates/CertificateTemplate";
 
 const COLLEGES = [
   "Babu Banarasi Das University (BBDU), Lucknow",
@@ -54,6 +54,12 @@ export default function AssessmentPortalPage() {
   const [currentQuestionIdx, setCurrentQuestionIdx] = useState(0);
   const [quizResult, setQuizResult] = useState(null);
   const [submittingQuiz, setSubmittingQuiz] = useState(false);
+  const [selectedThemeId, setSelectedThemeId] = useState(CERTIFICATE_THEME_PRESETS[0].id);
+  const [proctorFlags, setProctorFlags] = useState([]);
+  const [restartCount, setRestartCount] = useState(0);
+  const [tabWarnings, setTabWarnings] = useState(0);
+  const [screenshotWarnings, setScreenshotWarnings] = useState(0);
+  const [proctorAlert, setProctorAlert] = useState(null);
   const certExportRef = useRef(null);
 
   const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
@@ -116,6 +122,11 @@ export default function AssessmentPortalPage() {
       setAssessmentData(data.assessment);
       setCurrentQuestionIdx(0);
       setAnswers({});
+      setProctorFlags([]);
+      setRestartCount(0);
+      setTabWarnings(0);
+      setScreenshotWarnings(0);
+      setProctorAlert(null);
       setStarted(true);
     } catch {
       setErrors((prev) => ({ ...prev, assessmentCode: "Unable to connect to assessment server." }));
@@ -124,8 +135,107 @@ export default function AssessmentPortalPage() {
     }
   };
 
+  React.useEffect(() => {
+    const isQuizActive = started && !quizResult && (assessmentData?.questions?.length || 0) > 0;
+    if (!isQuizActive) return;
+
+    let lastViolationAt = 0;
+    const triggerRestart = (type, reason, title, message) => {
+      const now = Date.now();
+      if (now - lastViolationAt < 1200) return;
+      lastViolationAt = now;
+      setCurrentQuestionIdx(0);
+      setAnswers({});
+      setRestartCount((prev) => prev + 1);
+      setProctorFlags((prev) => [...prev, { type, reason, timestamp: new Date().toISOString() }]);
+      setProctorAlert({ type: "restart", title, message });
+    };
+
+    const handleTabViolation = (type, reason) => {
+      const now = Date.now();
+      if (now - lastViolationAt < 1200) return;
+      lastViolationAt = now;
+      setTabWarnings((prev) => {
+        const nextCount = prev + 1;
+        if (nextCount <= 2) {
+          setProctorFlags((flags) => [
+            ...flags,
+            { type: `${type}_WARNING`, reason: `${reason} (Warning #${nextCount} of 2)`, timestamp: new Date().toISOString() },
+          ]);
+          setProctorAlert({
+            type: "warning",
+            title: `Warning ${nextCount} of 2: Browser / Tab Switch Detected!`,
+            message:
+              nextCount === 1
+                ? "Switching tabs or browsers is not allowed during the assessment. You have 1 more warning left before your assessment restarts."
+                : "Final Warning! If you switch tabs or browsers one more time, your assessment will be restarted from Question 1.",
+          });
+        } else {
+          triggerRestart(
+            `${type}_RESTART`,
+            `${reason} — 3rd violation (assessment restarted)`,
+            "Assessment Restarted — Tab Switch Violation!",
+            "You switched away from the assessment 3 times. Your assessment has been restarted from Question 1 and this activity has been recorded."
+          );
+        }
+        return nextCount;
+      });
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        handleTabViolation("TAB_SWITCH", "Switched browser/tab during assessment");
+      }
+    };
+
+    const handleWindowBlur = () => {
+      handleTabViolation("WINDOW_BLUR", "Left assessment window during exam");
+    };
+
+    const handleKeyDown = (e) => {
+      const key = String(e.key || "").toUpperCase();
+      const isScreenshotKey =
+        key === "PRINTSCREEN" ||
+        ((e.ctrlKey || e.metaKey) && e.shiftKey && ["S", "3", "4", "5"].includes(key));
+      if (!isScreenshotKey) return;
+      e.preventDefault();
+
+      setScreenshotWarnings((prev) => {
+        const nextCount = prev + 1;
+        if (nextCount === 1) {
+          setProctorFlags((flags) => [
+            ...flags,
+            { type: "SCREENSHOT_WARNING", reason: "Screenshot attempt #1 (caution issued)", timestamp: new Date().toISOString() },
+          ]);
+          setProctorAlert({
+            type: "warning",
+            title: "Caution: Screenshot Prohibited!",
+            message: "Taking screenshots during the assessment is strictly prohibited. This is your 1st and final warning — if you try again, your assessment will be restarted.",
+          });
+        } else {
+          triggerRestart(
+            "SCREENSHOT_RESTART",
+            `Screenshot attempt #${nextCount} (assessment restarted)`,
+            "Assessment Restarted — Screenshot Violation!",
+            "You attempted to take a screenshot again after receiving a warning. Your assessment has been restarted from Question 1 and recorded."
+          );
+        }
+        return nextCount;
+      });
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("blur", handleWindowBlur);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("blur", handleWindowBlur);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [started, quizResult, assessmentData]);
+
   const handleSubmitQuiz = async (e) => {
-    e.preventDefault();
+    if (e?.preventDefault) e.preventDefault();
     if (submittingQuiz) return;
     setSubmittingQuiz(true);
     try {
@@ -137,8 +247,11 @@ export default function AssessmentPortalPage() {
           phone: form.mobile,
           email: form.email,
           college: form.college,
+          currentYear: form.currentYear,
           course: form.course,
           answers,
+          proctorFlags,
+          restartCount,
         }),
       });
       const data = await res.json();
@@ -172,14 +285,21 @@ export default function AssessmentPortalPage() {
               : pct >= 50
                 ? { grade: "C", label: "Satisfactory" }
                 : { grade: "P", label: "Participation" };
+    const shortCode = String(quizResult.attemptId || "")
+      .replace(/[^a-zA-Z0-9]/g, "")
+      .slice(-5)
+      .toUpperCase()
+      .padStart(5, "0");
+    const collegeText = form.college ? ` from ${form.college}` : "";
+    const courseText = form.course ? ` (${form.course})` : "";
     const certData = {
       studentName: form.name,
       courseName: assessmentData?.title || "Assessment",
       certificateType: quizResult.passed ? "TRAINING_COMPLETION" : "ASSESSMENT_PARTICIPATION",
-      grade: `${gradeInfo.grade} (${gradeInfo.label})`,
       issueDate: new Date().toISOString(),
-      certificateId: String(quizResult.attemptId || form.assessmentCode || "BLA-CERT").toUpperCase(),
+      certificateId: `BLA${shortCode}`,
       college: form.college || "",
+      mainWording: `${collegeText ? `of ${form.college}${courseText}, ` : ""}for their commendable dedication, enthusiasm, and impressive performance in ${quizResult.passed ? "successfully completing" : "participating in"} the ${assessmentData?.title || "Assessment"} Assessment conducted by Barrownz Learning Academy.`,
     };
 
     const handleDownloadCertificateImage = async () => {
@@ -258,7 +378,10 @@ export default function AssessmentPortalPage() {
 
           {/* Official HR/BLA Certificate Preview & PNG Download */}
           <div className="bg-white rounded-3xl shadow-md border border-slate-200/80 p-4 sm:p-6 space-y-4">
-            <ScaledCertificatePreview data={certData} />
+            <ScaledCertificatePreview
+              data={certData}
+              theme={(CERTIFICATE_THEME_PRESETS.find((p) => p.id === (assessmentData?.certificateTheme || selectedThemeId)) || CERTIFICATE_THEME_PRESETS[0]).theme}
+            />
             <div className="text-center pt-1">
               <button
                 type="button"
@@ -273,7 +396,10 @@ export default function AssessmentPortalPage() {
           {/* Off-screen canonical 1123x794 certificate for crisp PNG export */}
           <div className="fixed -left-[9999px] top-0 pointer-events-none" aria-hidden="true">
             <div ref={certExportRef}>
-              <CertificateTemplate data={certData} />
+              <CertificateTemplate
+                data={certData}
+                theme={(CERTIFICATE_THEME_PRESETS.find((p) => p.id === (assessmentData?.certificateTheme || selectedThemeId)) || CERTIFICATE_THEME_PRESETS[0]).theme}
+              />
             </div>
           </div>
 
@@ -447,6 +573,7 @@ export default function AssessmentPortalPage() {
 
                 {!isLastQuestion ? (
                   <button
+                    key="next-btn"
                     type="button"
                     onClick={() => setCurrentQuestionIdx((prev) => Math.min(totalQuestions - 1, prev + 1))}
                     className="rounded-xl bg-[#0071BC] hover:bg-[#005a96] text-white font-bold px-6 py-3 text-sm transition cursor-pointer"
@@ -455,7 +582,9 @@ export default function AssessmentPortalPage() {
                   </button>
                 ) : (
                   <button
-                    type="submit"
+                    key="submit-btn"
+                    type="button"
+                    onClick={handleSubmitQuiz}
                     disabled={submittingQuiz}
                     className="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-7 py-3 text-sm transition disabled:opacity-50 cursor-pointer"
                   >
@@ -466,6 +595,27 @@ export default function AssessmentPortalPage() {
             </form>
           )}
         </div>
+
+        {proctorAlert && (
+          <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+            <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 text-center space-y-4">
+              <div className={`w-12 h-12 rounded-full mx-auto flex items-center justify-center text-xl font-bold ${proctorAlert.type === "warning" ? "bg-amber-100 text-amber-700" : "bg-rose-100 text-rose-700"}`}>
+                !
+              </div>
+              <h3 className={`text-lg font-extrabold ${proctorAlert.type === "warning" ? "text-amber-800" : "text-rose-700"}`}>
+                {proctorAlert.title}
+              </h3>
+              <p className="text-xs text-slate-600 leading-relaxed">{proctorAlert.message}</p>
+              <button
+                type="button"
+                onClick={() => setProctorAlert(null)}
+                className="w-full rounded-xl bg-[#2E3192] hover:bg-[#0071BC] text-white font-bold py-2.5 text-xs transition cursor-pointer"
+              >
+                {proctorAlert.type === "warning" ? "I Understand, Continue" : "Restart from Question 1"}
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     );
   }
