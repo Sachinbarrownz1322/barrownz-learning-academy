@@ -49,6 +49,7 @@ export default function AssessmentPortalPage() {
   const [quizLoading, setQuizLoading] = useState(false);
   const [assessmentData, setAssessmentData] = useState(null);
   const [answers, setAnswers] = useState({});
+  const [currentQuestionIdx, setCurrentQuestionIdx] = useState(0);
   const [quizResult, setQuizResult] = useState(null);
   const [submittingQuiz, setSubmittingQuiz] = useState(false);
 
@@ -110,6 +111,8 @@ export default function AssessmentPortalPage() {
         return;
       }
       setAssessmentData(data.assessment);
+      setCurrentQuestionIdx(0);
+      setAnswers({});
       setStarted(true);
     } catch {
       setErrors((prev) => ({ ...prev, assessmentCode: "Unable to connect to assessment server." }));
@@ -149,114 +152,274 @@ export default function AssessmentPortalPage() {
   };
 
   if (started && quizResult) {
+    const reviewList = Array.isArray(quizResult.review) ? quizResult.review : [];
+    const correctCount = quizResult.correctCount ?? reviewList.filter((r) => r.isCorrect).length;
+    const wrongCount = quizResult.wrongCount ?? reviewList.filter((r) => !r.isCorrect && r.selectedOption).length;
+    const unansweredCount = quizResult.unansweredCount ?? reviewList.filter((r) => !r.selectedOption).length;
+
     return (
-      <div className="min-h-screen bg-[#f4f8f9] flex items-center justify-center px-4 py-12">
-        <div className="w-full max-w-2xl bg-white rounded-2xl shadow-sm border border-slate-200 p-8 sm:p-10 text-center space-y-5">
-          <div className="w-16 h-16 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto text-2xl font-bold">
-            ✓
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
-            Assessment Completed!
-          </h1>
-          <p className="text-slate-600">
-            Well done, <span className="font-semibold text-slate-900">{form.name}</span>! Here is your result for{" "}
-            <span className="font-semibold">{assessmentData?.title}</span>.
-          </p>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-left">
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-              <span className="text-[11px] uppercase font-semibold text-slate-400 block">Score</span>
-              <span className="text-lg font-extrabold text-[#2E3192]">{quizResult.score} / {quizResult.totalMarks}</span>
+      <div className="min-h-screen bg-gradient-to-b from-[#eef4fb] to-[#f8fafc] px-4 py-10">
+        <div className="max-w-3xl mx-auto space-y-6">
+          <div className="bg-white rounded-3xl shadow-md border border-slate-200/80 p-6 sm:p-10 text-center space-y-6">
+            <div className={`w-16 h-16 rounded-2xl flex items-center justify-center mx-auto text-3xl font-bold shadow-sm ${quizResult.passed ? "bg-emerald-50 text-emerald-600 border border-emerald-200" : "bg-blue-50 text-[#0071BC] border border-blue-200"}`}>
+              ✓
             </div>
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-              <span className="text-[11px] uppercase font-semibold text-slate-400 block">Percentage</span>
-              <span className="text-lg font-extrabold text-emerald-700">{quizResult.percentage}%</span>
-            </div>
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-              <span className="text-[11px] uppercase font-semibold text-slate-400 block">Rank</span>
-              <span className="text-lg font-extrabold text-amber-600">#{quizResult.rank} of {quizResult.totalParticipants}</span>
-            </div>
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-              <span className="text-[11px] uppercase font-semibold text-slate-400 block">Status</span>
-              <span className={`text-sm font-extrabold ${quizResult.passed ? "text-emerald-600" : "text-rose-600"}`}>
-                {quizResult.passed ? "PASSED" : "COMPLETED"}
+            <div>
+              <span className="inline-block rounded-full bg-[#2E3192]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#2E3192] mb-2">
+                Assessment Result
               </span>
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+                {quizResult.passed ? "Congratulations! Assessment Passed" : "Assessment Completed!"}
+              </h1>
+              <p className="text-slate-600 mt-1 text-sm">
+                Well done, <span className="font-semibold text-slate-900">{form.name}</span>! Here is your performance summary for{" "}
+                <span className="font-semibold text-[#2E3192]">{assessmentData?.title}</span>.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-left">
+              <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4">
+                <span className="text-[11px] uppercase font-semibold text-slate-400 block">Score</span>
+                <span className="text-xl font-extrabold text-[#2E3192]">{quizResult.score} / {quizResult.totalMarks}</span>
+              </div>
+              <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4">
+                <span className="text-[11px] uppercase font-semibold text-slate-400 block">Percentage</span>
+                <span className="text-xl font-extrabold text-emerald-700">{quizResult.percentage}%</span>
+              </div>
+              <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4">
+                <span className="text-[11px] uppercase font-semibold text-slate-400 block">Rank</span>
+                <span className="text-xl font-extrabold text-amber-600">#{quizResult.rank} of {quizResult.totalParticipants}</span>
+              </div>
+              <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4">
+                <span className="text-[11px] uppercase font-semibold text-slate-400 block">Status</span>
+                <span className={`text-sm font-extrabold ${quizResult.passed ? "text-emerald-600" : "text-rose-600"}`}>
+                  {quizResult.passed ? "PASSED" : "COMPLETED"}
+                </span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-3 text-center">
+              <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5">
+                <span className="text-[11px] uppercase font-bold text-emerald-700 block">Correct</span>
+                <span className="text-2xl font-extrabold text-emerald-700">{correctCount}</span>
+              </div>
+              <div className="rounded-2xl border border-rose-200 bg-rose-50/70 p-3.5">
+                <span className="text-[11px] uppercase font-bold text-rose-700 block">Wrong</span>
+                <span className="text-2xl font-extrabold text-rose-700">{wrongCount}</span>
+              </div>
+              <div className="rounded-2xl border border-slate-200 bg-slate-100/70 p-3.5">
+                <span className="text-[11px] uppercase font-bold text-slate-600 block">Skipped</span>
+                <span className="text-2xl font-extrabold text-slate-700">{unansweredCount}</span>
+              </div>
+            </div>
+
+            <div className="mt-4 rounded-2xl border-2 border-[#2E3192]/20 bg-gradient-to-br from-[#F4F7FC] to-white p-6 text-center space-y-2">
+              <p className="text-[11px] font-bold uppercase tracking-widest text-[#0071BC]">
+                Barrownz Learning Academy • Certificate of Participation
+              </p>
+              <h2 className="text-xl font-extrabold text-[#2E3192]">{form.name}</h2>
+              <p className="text-xs text-slate-600">
+                has successfully completed the <strong>{assessmentData?.title}</strong> assessment with{" "}
+                <strong>{quizResult.percentage}%</strong> (Rank #{quizResult.rank}).
+              </p>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="mt-3 inline-flex items-center gap-2 rounded-xl bg-[#2E3192] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#0071BC] transition print:hidden cursor-pointer"
+              >
+                Print / Save Certificate
+              </button>
             </div>
           </div>
 
-          <div className="mt-4 rounded-2xl border-2 border-[#2E3192]/20 bg-[#F4F7FC] p-6 text-center space-y-2">
-            <p className="text-[11px] font-bold uppercase tracking-widest text-[#0071BC]">
-              Barrownz Learning Academy • Certificate of Participation
-            </p>
-            <h2 className="text-xl font-extrabold text-[#2E3192]">{form.name}</h2>
-            <p className="text-xs text-slate-600">
-              has successfully completed the <strong>{assessmentData?.title}</strong> assessment with{" "}
-              <strong>{quizResult.percentage}%</strong> (Rank #{quizResult.rank}).
-            </p>
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="mt-3 inline-flex items-center gap-2 rounded-xl bg-[#2E3192] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#0071BC] print:hidden cursor-pointer"
-            >
-              Print / Save Certificate
-            </button>
-          </div>
+          {reviewList.length > 0 && (
+            <div className="bg-white rounded-3xl shadow-md border border-slate-200/80 p-6 sm:p-8 space-y-5 print:hidden">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-4">
+                <div>
+                  <h2 className="text-lg font-extrabold text-slate-900">Question Paper & Answer Review</h2>
+                  <p className="text-xs text-slate-500">Review your selected answers against the correct answers.</p>
+                </div>
+                <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700">
+                  {reviewList.length} Questions
+                </span>
+              </div>
+
+              <div className="space-y-4">
+                {reviewList.map((item, idx) => (
+                  <div
+                    key={idx}
+                    className={`rounded-2xl border p-4 sm:p-5 space-y-3 ${
+                      item.isCorrect
+                        ? "border-emerald-200 bg-emerald-50/30"
+                        : item.selectedOption
+                          ? "border-rose-200 bg-rose-50/30"
+                          : "border-slate-200 bg-slate-50/40"
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="text-sm font-bold text-slate-900">
+                        Q{idx + 1}. {item.questionText}
+                      </p>
+                      <span
+                        className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                          item.isCorrect
+                            ? "bg-emerald-100 text-emerald-700"
+                            : item.selectedOption
+                              ? "bg-rose-100 text-rose-700"
+                              : "bg-slate-200 text-slate-600"
+                        }`}
+                      >
+                        {item.isCorrect ? `✓ +${item.earnedMarks}m` : item.selectedOption ? "✗ Wrong" : "Skipped"}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {(item.options || []).map((opt, oIdx) => {
+                        const key = opt.optionKey || ["A", "B", "C", "D"][oIdx];
+                        const isCorrectOpt = key === item.correctOption;
+                        const isSelectedOpt = key === item.selectedOption;
+                        let style = "border-slate-200 bg-white text-slate-700";
+                        if (isCorrectOpt) {
+                          style = "border-emerald-500 bg-emerald-50 text-emerald-900 font-semibold";
+                        } else if (isSelectedOpt && !isCorrectOpt) {
+                          style = "border-rose-400 bg-rose-50 text-rose-900 font-semibold";
+                        }
+                        return (
+                          <div key={oIdx} className={`rounded-xl border px-3 py-2 text-xs flex items-center justify-between gap-2 ${style}`}>
+                            <span>
+                              <strong className="mr-1.5">{key}.</strong>
+                              {opt.optionText}
+                            </span>
+                            {isCorrectOpt && <span className="text-[10px] font-bold text-emerald-700 shrink-0">Correct</span>}
+                            {isSelectedOpt && !isCorrectOpt && <span className="text-[10px] font-bold text-rose-700 shrink-0">Your Answer</span>}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </div>
     );
   }
 
   if (started && assessmentData) {
+    const questions = assessmentData.questions || [];
+    const totalQuestions = questions.length;
+    const safeIdx = Math.min(Math.max(0, currentQuestionIdx), Math.max(0, totalQuestions - 1));
+    const currentQ = questions[safeIdx];
+    const isLastQuestion = safeIdx >= totalQuestions - 1;
+    const progressPct = totalQuestions > 0 ? Math.round(((safeIdx + 1) / totalQuestions) * 100) : 0;
+
     return (
-      <div className="min-h-screen bg-[#f4f8f9] py-10 px-4">
-        <div className="max-w-3xl mx-auto bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 space-y-6">
-          <div className="border-b border-slate-200 pb-4 flex flex-wrap items-center justify-between gap-2">
+      <div className="min-h-screen bg-gradient-to-b from-[#eef4fb] to-[#f8fafc] py-10 px-4">
+        <div className="max-w-3xl mx-auto bg-white rounded-3xl shadow-md border border-slate-200/80 p-6 sm:p-8 space-y-6">
+          <div className="border-b border-slate-200 pb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h1 className="text-xl font-extrabold text-[#2E3192]">{assessmentData.title}</h1>
-              <p className="text-xs text-slate-500">{form.name} • {form.mobile} • {assessmentData.questions.length} Questions</p>
+              <p className="text-xs text-slate-500">{form.name} • {form.mobile} • {totalQuestions} Questions</p>
             </div>
-            <span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-bold text-teal-700">
+            <span className="rounded-full bg-teal-50 border border-teal-200 px-3.5 py-1 text-xs font-bold text-teal-700">
               Duration: {assessmentData.durationMinutes} mins
             </span>
           </div>
-          <form onSubmit={handleSubmitQuiz} className="space-y-6">
-            {assessmentData.questions.map((q, idx) => (
-              <div key={q._id || idx} className="rounded-xl border border-slate-200 p-4 space-y-3">
-                <p className="text-sm font-bold text-slate-900">
-                  Q{idx + 1}. {q.questionText} <span className="text-xs font-normal text-slate-400">({q.marks}m)</span>
-                </p>
-                <div className="space-y-2">
-                  {(q.options || []).map((opt, oIdx) => {
-                    const optVal = typeof opt === "string" ? opt : opt.text || opt.label || String(oIdx);
-                    const selected = String(answers[idx] ?? "") === String(oIdx) || String(answers[idx] ?? "") === String(optVal);
-                    return (
-                      <label
-                        key={oIdx}
-                        className={`flex items-center gap-2.5 rounded-lg border p-2.5 text-xs cursor-pointer transition ${
-                          selected ? "border-[#0071BC] bg-blue-50/50 font-semibold text-[#2E3192]" : "border-slate-200 hover:bg-slate-50"
-                        }`}
-                      >
-                        <input
-                          type="radio"
-                          name={`q-${idx}`}
-                          checked={selected}
-                          onChange={() => setAnswers((prev) => ({ ...prev, [idx]: oIdx }))}
-                          className="accent-[#0071BC]"
-                        />
-                        <span>{optVal}</span>
-                      </label>
-                    );
-                  })}
+
+          {totalQuestions === 0 ? (
+            <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-center space-y-2">
+              <p className="text-sm font-bold text-amber-900">No questions available in this assessment yet.</p>
+              <p className="text-xs text-amber-700">Please contact your administrator to add questions before starting.</p>
+            </div>
+          ) : (
+            <form onSubmit={handleSubmitQuiz} className="space-y-6">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-xs font-semibold text-slate-600">
+                  <span>Question {safeIdx + 1} of {totalQuestions}</span>
+                  <span>{Object.keys(answers).length} Answered</span>
+                </div>
+                <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                  <div
+                    className="h-full bg-gradient-to-r from-[#2E3192] to-[#0071BC] transition-all duration-300"
+                    style={{ width: `${progressPct}%` }}
+                  />
                 </div>
               </div>
-            ))}
-            <button
-              type="submit"
-              disabled={submittingQuiz}
-              className="w-full rounded-xl bg-[#0071BC] hover:bg-[#005a96] text-white font-bold py-3.5 text-sm transition disabled:opacity-50"
-            >
-              {submittingQuiz ? "Submitting..." : "Submit Assessment"}
-            </button>
-          </form>
+
+              {currentQ && (
+                <div className="rounded-2xl border border-slate-200 bg-slate-50/40 p-5 sm:p-6 space-y-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="text-base font-bold text-slate-900 leading-relaxed">
+                      Q{safeIdx + 1}. {currentQ.questionText}
+                    </p>
+                    <span className="shrink-0 rounded-lg bg-[#2E3192]/10 px-2.5 py-1 text-xs font-bold text-[#2E3192]">
+                      {currentQ.marks || 1}m
+                    </span>
+                  </div>
+
+                  <div className="space-y-2.5">
+                    {(currentQ.options || []).map((opt, oIdx) => {
+                      const optKey = typeof opt === "object" && opt?.optionKey ? opt.optionKey : ["A", "B", "C", "D"][oIdx];
+                      const optVal = typeof opt === "string" ? opt : opt?.optionText || opt?.text || opt?.label || `Option ${optKey}`;
+                      const selected = String(answers[safeIdx] ?? "") === String(optKey) || String(answers[safeIdx] ?? "") === String(oIdx);
+                      return (
+                        <label
+                          key={oIdx}
+                          className={`flex items-center gap-3 rounded-xl border p-3.5 text-sm cursor-pointer transition ${
+                            selected
+                              ? "border-[#0071BC] bg-blue-50/80 font-semibold text-[#2E3192] shadow-xs"
+                              : "border-slate-200 bg-white hover:bg-slate-50 text-slate-800"
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            name={`q-${safeIdx}`}
+                            checked={selected}
+                            onChange={() => setAnswers((prev) => ({ ...prev, [safeIdx]: optKey }))}
+                            className="accent-[#0071BC] w-4 h-4"
+                          />
+                          <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-slate-100 text-xs font-bold text-slate-700 shrink-0">
+                            {optKey}
+                          </span>
+                          <span>{optVal}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              <div className="flex items-center justify-between gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCurrentQuestionIdx((prev) => Math.max(0, prev - 1))}
+                  disabled={safeIdx === 0}
+                  className="rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-bold text-slate-700 hover:bg-slate-50 transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                >
+                  ← Previous
+                </button>
+
+                {!isLastQuestion ? (
+                  <button
+                    type="button"
+                    onClick={() => setCurrentQuestionIdx((prev) => Math.min(totalQuestions - 1, prev + 1))}
+                    className="rounded-xl bg-[#0071BC] hover:bg-[#005a96] text-white font-bold px-6 py-3 text-sm transition cursor-pointer"
+                  >
+                    Next Question →
+                  </button>
+                ) : (
+                  <button
+                    type="submit"
+                    disabled={submittingQuiz}
+                    className="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-7 py-3 text-sm transition disabled:opacity-50 cursor-pointer"
+                  >
+                    {submittingQuiz ? "Submitting..." : "Submit Assessment ✓"}
+                  </button>
+                )}
+              </div>
+            </form>
+          )}
         </div>
       </div>
     );
