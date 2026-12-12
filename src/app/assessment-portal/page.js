@@ -1,6 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
+import { toPng } from "html-to-image";
+import CertificateTemplate, { ScaledCertificatePreview } from "@/components/certificates/CertificateTemplate";
 
 const COLLEGES = [
   "Babu Banarasi Das University (BBDU), Lucknow",
@@ -52,6 +54,7 @@ export default function AssessmentPortalPage() {
   const [currentQuestionIdx, setCurrentQuestionIdx] = useState(0);
   const [quizResult, setQuizResult] = useState(null);
   const [submittingQuiz, setSubmittingQuiz] = useState(false);
+  const certExportRef = useRef(null);
 
   const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
 
@@ -169,117 +172,31 @@ export default function AssessmentPortalPage() {
               : pct >= 50
                 ? { grade: "C", label: "Satisfactory" }
                 : { grade: "P", label: "Participation" };
-    const certTitle = quizResult.passed ? "Certificate of Completion" : "Certificate of Participation";
-    const issuedDate = new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "long", year: "numeric" });
+    const certData = {
+      studentName: form.name,
+      courseName: assessmentData?.title || "Assessment",
+      certificateType: quizResult.passed ? "TRAINING_COMPLETION" : "ASSESSMENT_PARTICIPATION",
+      grade: `${gradeInfo.grade} (${gradeInfo.label})`,
+      issueDate: new Date().toISOString(),
+      certificateId: String(quizResult.attemptId || form.assessmentCode || "BLA-CERT").toUpperCase(),
+      college: form.college || "",
+    };
 
-    const handleDownloadCertificateImage = () => {
-      const canvas = document.createElement("canvas");
-      canvas.width = 1600;
-      canvas.height = 1120;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) return;
-
-      // Background
-      const grad = ctx.createLinearGradient(0, 0, 1600, 1120);
-      grad.addColorStop(0, "#FAFBFD");
-      grad.addColorStop(0.5, "#FFFFFF");
-      grad.addColorStop(1, "#F2F6FC");
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 1600, 1120);
-
-      // Outer Navy Border
-      ctx.strokeStyle = "#2E3192";
-      ctx.lineWidth = 18;
-      ctx.strokeRect(36, 36, 1528, 1048);
-
-      // Inner Gold Border
-      ctx.strokeStyle = "#C89B3C";
-      ctx.lineWidth = 5;
-      ctx.strokeRect(62, 62, 1476, 996);
-
-      ctx.textAlign = "center";
-
-      // Academy Name
-      ctx.fillStyle = "#0071BC";
-      ctx.font = "bold 28px Arial, sans-serif";
-      ctx.fillText("BARROWNZ LEARNING ACADEMY", 800, 165);
-
-      // Certificate Title
-      ctx.fillStyle = "#2E3192";
-      ctx.font = "bold 56px Georgia, serif";
-      ctx.fillText(certTitle.toUpperCase(), 800, 245);
-
-      // Divider line
-      ctx.fillStyle = "#C89B3C";
-      ctx.fillRect(650, 275, 300, 5);
-
-      // Subtitle
-      ctx.fillStyle = "#64748B";
-      ctx.font = "600 22px Arial, sans-serif";
-      ctx.fillText("THIS IS PROUDLY PRESENTED TO", 800, 355);
-
-      // Student Name
-      ctx.fillStyle = "#0F172A";
-      ctx.font = "bold 64px Georgia, serif";
-      ctx.fillText(String(form.name || "Student").trim(), 800, 445);
-
-      // College
-      if (form.college) {
-        ctx.fillStyle = "#64748B";
-        ctx.font = "500 22px Arial, sans-serif";
-        ctx.fillText(String(form.college), 800, 490);
+    const handleDownloadCertificateImage = async () => {
+      if (!certExportRef.current) return;
+      try {
+        const dataUrl = await toPng(certExportRef.current, {
+          cacheBust: true,
+          pixelRatio: 2,
+        });
+        const link = document.createElement("a");
+        const safeName = String(form.name || "student").trim().replace(/\s+/g, "-").toLowerCase();
+        link.download = `BLA-Certificate-${safeName}.png`;
+        link.href = dataUrl;
+        link.click();
+      } catch {
+        alert("Unable to generate certificate image. Please try again.");
       }
-
-      // Description
-      ctx.fillStyle = "#334155";
-      ctx.font = "400 26px Arial, sans-serif";
-      ctx.fillText("for successfully participating in and completing the", 800, 575);
-      ctx.fillStyle = "#2E3192";
-      ctx.font = "bold 32px Arial, sans-serif";
-      ctx.fillText(`${assessmentData?.title || "Assessment"} Assessment`, 800, 625);
-      ctx.fillStyle = "#334155";
-      ctx.font = "400 24px Arial, sans-serif";
-      ctx.fillText("conducted by Barrownz Learning Academy.", 800, 670);
-
-      // Grade Badge
-      ctx.fillStyle = "#FFFDF7";
-      ctx.strokeStyle = "#C89B3C";
-      ctx.lineWidth = 3;
-      ctx.fillRect(530, 725, 540, 84);
-      ctx.strokeRect(530, 725, 540, 84);
-      ctx.fillStyle = "#2E3192";
-      ctx.font = "bold 30px Arial, sans-serif";
-      ctx.fillText(`AWARDED GRADE: ${gradeInfo.grade} (${gradeInfo.label})`, 800, 778);
-
-      // Footer
-      ctx.strokeStyle = "#CBD5E1";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(140, 895);
-      ctx.lineTo(1460, 895);
-      ctx.stroke();
-
-      ctx.textAlign = "left";
-      ctx.fillStyle = "#1E293B";
-      ctx.font = "bold 24px Arial, sans-serif";
-      ctx.fillText(issuedDate, 160, 950);
-      ctx.fillStyle = "#64748B";
-      ctx.font = "600 18px Arial, sans-serif";
-      ctx.fillText("DATE OF ISSUE", 160, 982);
-
-      ctx.textAlign = "right";
-      ctx.fillStyle = "#2E3192";
-      ctx.font = "bold 24px Arial, sans-serif";
-      ctx.fillText("Barrownz Learning Academy", 1440, 950);
-      ctx.fillStyle = "#64748B";
-      ctx.font = "600 18px Arial, sans-serif";
-      ctx.fillText("AUTHORIZED SIGNATORY", 1440, 982);
-
-      const link = document.createElement("a");
-      const safeName = String(form.name || "student").trim().replace(/\s+/g, "-").toLowerCase();
-      link.download = `BLA-Certificate-${safeName}.png`;
-      link.href = canvas.toDataURL("image/png");
-      link.click();
     };
 
     return (
@@ -339,65 +256,24 @@ export default function AssessmentPortalPage() {
             </div>
           </div>
 
-          {/* Dedicated Print-Ready Certificate */}
-          <div className="bg-white rounded-3xl shadow-lg border-4 border-[#2E3192]/20 p-3 sm:p-5 print:shadow-none print:border-0 print:p-0">
-            <div className="rounded-2xl border-2 border-[#C89B3C]/60 bg-gradient-to-br from-[#FAFBFD] via-white to-[#F2F6FC] p-6 sm:p-10 text-center space-y-5 relative">
-              <div className="space-y-1">
-                <p className="text-xs font-extrabold uppercase tracking-[0.25em] text-[#0071BC]">
-                  Barrownz Learning Academy
-                </p>
-                <h2 className="text-2xl sm:text-3xl font-extrabold uppercase tracking-wide text-[#2E3192]">
-                  {certTitle}
-                </h2>
-                <div className="w-24 h-1 bg-gradient-to-r from-[#2E3192] via-[#C89B3C] to-[#0071BC] mx-auto rounded-full mt-2" />
-              </div>
+          {/* Official HR/BLA Certificate Preview & PNG Download */}
+          <div className="bg-white rounded-3xl shadow-md border border-slate-200/80 p-4 sm:p-6 space-y-4">
+            <ScaledCertificatePreview data={certData} />
+            <div className="text-center pt-1">
+              <button
+                type="button"
+                onClick={handleDownloadCertificateImage}
+                className="inline-flex items-center gap-2 rounded-xl bg-[#2E3192] px-6 py-3 text-xs font-bold text-white hover:bg-[#0071BC] transition shadow-sm cursor-pointer"
+              >
+                Download Certificate (Image)
+              </button>
+            </div>
+          </div>
 
-              <p className="text-xs sm:text-sm text-slate-500 uppercase tracking-widest font-semibold">
-                This is proudly presented to
-              </p>
-
-              <div className="py-1">
-                <h3 className="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
-                  {form.name}
-                </h3>
-                {form.college && (
-                  <p className="text-xs text-slate-500 mt-1">{form.college}</p>
-                )}
-              </div>
-
-              <p className="text-sm text-slate-600 max-w-xl mx-auto leading-relaxed">
-                for successfully participating in and completing the{" "}
-                <strong className="text-[#2E3192]">{assessmentData?.title}</strong> assessment conducted by{" "}
-                <strong>Barrownz Learning Academy</strong>.
-              </p>
-
-              <div className="inline-flex items-center gap-3 rounded-2xl border border-[#C89B3C]/40 bg-[#FFFDF7] px-6 py-3 shadow-xs">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Awarded Grade</span>
-                <span className="text-xl font-extrabold text-[#2E3192]">
-                  {gradeInfo.grade} ({gradeInfo.label})
-                </span>
-              </div>
-
-              <div className="pt-6 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500">
-                <div className="text-left">
-                  <p className="font-bold text-slate-700">{issuedDate}</p>
-                  <p className="text-[11px] uppercase tracking-wider">Date of Issue</p>
-                </div>
-                <div className="text-right">
-                  <p className="font-bold text-[#2E3192]">Barrownz Learning Academy</p>
-                  <p className="text-[11px] uppercase tracking-wider">Authorized Signatory</p>
-                </div>
-              </div>
-
-              <div className="pt-2 print:hidden">
-                <button
-                  type="button"
-                  onClick={handleDownloadCertificateImage}
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#2E3192] px-6 py-3 text-xs font-bold text-white hover:bg-[#0071BC] transition shadow-sm cursor-pointer"
-                >
-                  Download Certificate (Image)
-                </button>
-              </div>
+          {/* Off-screen canonical 1123x794 certificate for crisp PNG export */}
+          <div className="fixed -left-[9999px] top-0 pointer-events-none" aria-hidden="true">
+            <div ref={certExportRef}>
+              <CertificateTemplate data={certData} />
             </div>
           </div>
 
