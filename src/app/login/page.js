@@ -141,7 +141,8 @@ function LoginContent() {
       });
 
       setTimeout(() => {
-        window.location.href = targetUrl;
+        const hashToken = res?.token ? `#token=${encodeURIComponent(res.token)}` : "";
+        window.location.href = `${targetUrl}${hashToken}`;
       }, 1100);
     } catch (err) {
       setError(err.message || "Invalid email or password");
