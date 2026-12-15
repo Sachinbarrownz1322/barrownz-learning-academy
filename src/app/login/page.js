@@ -11,7 +11,8 @@ import { modalTransition } from "@/components/motion/variants";
 
 function LoginContent() {
   const searchParams = useSearchParams();
-  const mode = searchParams.get("mode") === "portal" ? "portal" : "student";
+  const requestedMode = searchParams.get("mode");
+  const mode = requestedMode === "student" ? "student" : "portal";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
