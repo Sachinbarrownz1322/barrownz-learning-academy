@@ -24,7 +24,7 @@ export default function TermsPage() {
 
           <h2 className="text-base font-bold text-[#141b2f] pt-4">1. Enrollment and Course Fees</h2>
           <p>
-            Enrollment is confirmed upon payment of the registration fee. Fees once paid are non-transferable and subject to the academy's official refund timeline disclosed at the time of admission.
+            Enrollment is confirmed upon payment of the registration fee. Fees once paid are non-transferable and subject to the academy&apos;s official refund timeline disclosed at the time of admission.
           </p>
 
           <h2 className="text-base font-bold text-[#141b2f] pt-4">2. Code of Conduct and Lab Etiquette</h2>

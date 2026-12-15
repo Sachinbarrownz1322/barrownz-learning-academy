@@ -19,7 +19,7 @@ export default function PrivacyPolicyPage() {
       <section className="py-16 bg-white">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 text-xs text-gray-700 leading-relaxed">
           <p>
-            At Barrownz Learning Academy ("BLA", "we", "us", or "our"), accessible from https://barrownzlearning.com, one of our main priorities is the privacy of our visitors and students. This Privacy Policy document outlines the types of information collected and how it is protected.
+            At Barrownz Learning Academy (&quot;BLA&quot;, &quot;we&quot;, &quot;us&quot;, or &quot;our&quot;), accessible from https://barrownzlearning.com, one of our main priorities is the privacy of our visitors and students. This Privacy Policy document outlines the types of information collected and how it is protected.
           </p>
 
           <h2 className="text-base font-bold text-[#141b2f] pt-4">1. Information We Collect</h2>
