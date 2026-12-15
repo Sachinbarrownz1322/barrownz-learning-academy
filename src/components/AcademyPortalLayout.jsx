@@ -13,12 +13,14 @@ import {
   Briefcase,
   Handshake,
   ChevronRight,
-  PhoneCall
+  PhoneCall,
+  IndianRupee
 } from "lucide-react";
 
 const portalLinks = [
   { label: "Verify Certificate", href: "/Home/VerifyCertificate", icon: ShieldCheck },
   { label: "Verify Student", href: "/Home/VerifyStudent", icon: UserCheck },
+  { label: "Check Fee Status", href: "/Home/FeeStatus", icon: IndianRupee },
   { label: "Workshop Certificate", href: "/Home/GenerateCertificate", icon: Award },
   { label: "Industrial Visit Certificate", href: "/Home/GenerateCertificateIndustrialVisit", icon: FileCheck },
   { label: "Training Syllabus", href: "/Home/TrainingSyllabus", icon: BookOpen },
