@@ -81,31 +81,7 @@ function LoginContent() {
   useEffect(() => {
     setError("");
     try {
-      if (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("logged_out") === "1") {
-        localStorage.removeItem("bla_active_session");
-        return;
-      }
-      const raw = localStorage.getItem("bla_active_session");
-      if (!raw) return;
-      const session = JSON.parse(raw);
-      const ONE_HOUR = 60 * 60 * 1000;
-      if (!session?.loginAt || Date.now() - session.loginAt >= ONE_HOUR) {
-        localStorage.removeItem("bla_active_session");
-        return;
-      }
-      const role = session.role;
-      const isStaffRole = ["SUPER_ADMIN", "ADMIN", "HR", "TRAINER"].includes(role);
-      if (mode === "portal" && isStaffRole) {
-        const target =
-          role === "SUPER_ADMIN" || role === "ADMIN"
-            ? `${PANELS_BASE_URL}/admin`
-            : role === "HR"
-            ? `${PANELS_BASE_URL}/hr`
-            : `${PANELS_BASE_URL}/trainer`;
-        window.location.href = target;
-      } else if (mode === "student" && role === "STUDENT") {
-        window.location.href = `${PANELS_BASE_URL}/student`;
-      }
+      localStorage.removeItem("bla_active_session");
     } catch {
       // ignore storage errors
     }
