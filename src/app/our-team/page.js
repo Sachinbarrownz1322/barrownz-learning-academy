@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import AnimatedCounter from "@/components/AnimatedCounter";
 import {
   ArrowRight,
   Award,
@@ -142,12 +143,14 @@ export default function OurTeamPage() {
 
             <div className="lg:col-span-5 grid grid-cols-3 gap-3">
               {[
-                { val: "50+", label: "Expert Mentors" },
-                { val: "150K+", label: "Aspirants Trained" },
-                { val: "1050+", label: "Live Projects" },
+                { target: 50, suffix: "+", label: "Expert Mentors" },
+                { target: 150, suffix: "K+", label: "Aspirants Trained" },
+                { target: 1050, suffix: "+", label: "Live Projects" },
               ].map((stat, i) => (
                 <div key={i} className="p-4 rounded-2xl bg-[#F4F7FC] border border-[#E2E8F0] text-center">
-                  <div className="text-xl sm:text-2xl font-black text-[#2E3192]">{stat.val}</div>
+                  <div className="text-xl sm:text-2xl font-black text-[#2E3192]">
+                    <AnimatedCounter target={stat.target} suffix={stat.suffix} />
+                  </div>
                   <div className="text-[11px] font-semibold text-[#64748B] mt-0.5">{stat.label}</div>
                 </div>
               ))}
@@ -242,7 +245,7 @@ export default function OurTeamPage() {
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
             {faculty.map((m, idx) => (
               <article
                 key={idx}

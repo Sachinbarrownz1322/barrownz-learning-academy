@@ -12,7 +12,7 @@ export default function JavaDevelopmentCoursePage() {
       title="Java Full Stack & Spring Boot Course in Lucknow"
       subtitle="Master Core Java, JVM internals, Spring Boot microservices, Hibernate JPA, MySQL, and frontend integration."
       category="Web Development • Java"
-      duration="4 - 6 Months"
+      duration="Duration Confirmation Required"
       description="Designed for aspiring backend and full stack Java engineers, this program covers Core Java OOP, collections, multithreading, JDBC, Spring Boot REST APIs, Spring Data JPA, and production database integration."
       highlights={[
         "Core Java, Collections & Multithreading",

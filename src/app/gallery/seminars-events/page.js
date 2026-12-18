@@ -66,7 +66,7 @@ export default function SeminarsEventsPage() {
   return (
     <main className="w-full overflow-x-hidden bg-white">
       {/* 1. HERO SECTION */}
-      <section className="relative w-full min-h-[340px] sm:min-h-[420px] lg:min-h-[460px] flex items-center overflow-hidden border-b border-[#E2E8F0]">
+      <section className="relative isolate w-full min-h-[340px] sm:min-h-[420px] lg:min-h-[460px] flex items-center overflow-hidden border-b border-[#E2E8F0]">
         <Image
           src="/images/slide-3.jpg"
           alt="Seminars & Corporate Events at Barrownz Learning Academy"

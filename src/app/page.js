@@ -712,6 +712,146 @@ export default function HomePage() {
 
       {/* ─── 1. LEARNHUB-INSPIRED SPLIT EDITORIAL HERO ─── */}
       <section
+        id="placements-showcase"
+        className="py-14 sm:py-18 bg-gradient-to-b from-[#EEF6FC]/70 via-white to-[#F4F7FC] border-b border-[#E2E8F0]"
+      >
+        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
+            <div className="space-y-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#2E3192] uppercase tracking-wider bg-white px-3.5 py-1 rounded-full border border-[#0071BC]/30 shadow-xs">
+                <Award className="w-3.5 h-3.5 text-[#0071BC]" />
+                <span>100% Placement Track Record • Spotlight</span>
+              </span>
+              <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#2E3192]">
+                Our Placed Scholars &amp; Hiring Success
+              </h2>
+              <p className="text-xs sm:text-sm text-[#64748B] max-w-2xl leading-relaxed">
+                Meet BLA graduates working as Software Developers, Java/.NET Engineers, and Digital Marketers across leading MNCs and IT companies.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <Link
+                href="/Home/BLAPlacement/recent-placements"
+                className="bg-[#2E3192] hover:bg-[#0071BC] text-white text-xs sm:text-sm font-bold px-5 py-3 rounded-xl transition shadow-sm flex items-center gap-2 whitespace-nowrap"
+              >
+                <span>View All {totalPlacementsCount}+ Placed Scholars</span>
+                <ArrowRight className="w-4 h-4 shrink-0" />
+              </Link>
+              <Link
+                href="/Home/BLAPlacement"
+                className="bg-white hover:bg-[#EEF6FC] text-[#2E3192] border border-[#E2E8F0] text-xs sm:text-sm font-bold px-4 py-3 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap"
+              >
+                <span>Placement Cell</span>
+                <ArrowRight className="w-4 h-4 text-[#0071BC] shrink-0" />
+              </Link>
+            </div>
+          </div>
+
+          {/* 4 Impact Placement Metrics */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            {[
+              { val: "100%", label: "Placement Assistance & Mock Drives" },
+              { val: `${totalPlacementsCount}+ Scholars`, label: "Verified Placed Graduates" },
+              { val: "Amazon, HCL, Wipro", label: "Top Corporate Recruiters" },
+              { val: "Lucknow & Metros", label: "Multi-City Engineering Offers" },
+            ].map((stat, idx) => (
+              <div
+                key={idx}
+                className="p-4 rounded-2xl bg-white border border-[#E2E8F0] shadow-xs flex flex-col justify-center"
+              >
+                <span className="text-base sm:text-lg font-extrabold text-[#2E3192]">{stat.val}</span>
+                <span className="text-[11px] sm:text-xs text-[#64748B] font-medium mt-0.5">{stat.label}</span>
+              </div>
+            ))}
+          </div>
+
+          {/* Featured Top 4 Placed Scholars Grid (Always Visible First) */}
+          {/* <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {placementCards.slice(0, 4).map((st, idx) => (
+              <PlacementShowcaseCard key={`top-${idx}`} st={st} priorityHighlight />
+            ))}
+          </div> */}
+
+          {/* Continuous Alumni Showcase Marquee */}
+          {placementCards.length > 0 && (
+            <div className="overflow-hidden py-2">
+              <div
+                ref={placementTrackRef}
+                className="flex gap-5 sm:gap-6 overflow-x-auto pb-2"
+                aria-label="Recent student placements"
+              >
+                {[...placementCards, ...placementCards].map((st, i) => (
+                  <PlacementShowcaseCard
+                    key={`mq-${i}`}
+                    st={st}
+                    widthClass="w-[240px] sm:w-[255px] lg:w-[265px] xl:w-[275px]"
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Hiring Partners Bar + Placement CTA */}
+          <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 sm:p-6 shadow-sm flex flex-col lg:flex-row items-center justify-between gap-6">
+            <div className="flex flex-nowrap items-center justify-start gap-5 sm:gap-7 overflow-x-auto w-full lg:w-auto pb-1 lg:pb-0">
+              <span className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-[#2E3192] shrink-0 whitespace-nowrap">
+                Hiring Partners:
+              </span>
+              {partnerLogos.slice(0, 6).map((logo, idx) => (
+                <div key={idx} className="relative h-9 w-24 sm:h-10 sm:w-28 shrink-0 opacity-90 hover:opacity-100 transition">
+                  <img src={logo.img} alt={logo.name} className="w-full h-full object-contain" />
+                </div>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <Link
+                href="/Home/BLAPlacement/hiring-partners"
+                className="text-xs font-bold text-[#0071BC] hover:underline whitespace-nowrap"
+              >
+                All Hiring Partners →
+              </Link>
+              <Link
+                href="/RegisterForEnrollment"
+                className="bg-[#0071BC] hover:bg-[#005a96] text-white text-xs font-bold px-4 py-2.5 rounded-xl transition whitespace-nowrap shadow-xs"
+              >
+                Get Placement-Ready Training →
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ─── 1B. TRUST & ACCREDITATION FEATURE BAR ─── */}
+      <section className="bg-white py-5 border-b border-[#E2E8F0]">
+        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-5">
+            {[
+              { icon: Award, title: "ISO 9001:2015", sub: "Certified Training" },
+              { icon: Code2, title: "Live Projects", sub: "Real Production Code" },
+              { icon: CheckCircle2, title: "100% Placement", sub: "Drives & Mock Prep" },
+              { icon: Building2, title: "Govt. Accredited", sub: "MSME & Skill India" },
+            ].map((item, idx) => {
+              const Icon = item.icon;
+              return (
+                <div key={idx} className="flex items-center gap-3 p-3 rounded-xl bg-[#F4F7FC] border border-[#E2E8F0]">
+                  <div className="w-10 h-10 rounded-lg bg-[#EEF6FC] text-[#0071BC] flex items-center justify-center shrink-0">
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <h4 className="text-xs sm:text-sm font-extrabold text-[#2E3192] truncate">{item.title}</h4>
+                    <p className="text-[11px] text-[#64748B] truncate">{item.sub}</p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* ─── 1C. PRIORITY PLACEMENT SHOWCASE (Top Visibility Section) ─── */}
+      <section
         id="hero"
         aria-label="Hero showcase"
         className="relative bg-[#F4F7FC] border-b border-[#E2E8F0] pt-10 sm:pt-14 lg:pt-16 pb-0 overflow-hidden"
@@ -798,145 +938,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ─── 1B. TRUST & ACCREDITATION FEATURE BAR ─── */}
-      <section className="bg-white py-5 border-b border-[#E2E8F0]">
-        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-5">
-            {[
-              { icon: Award, title: "ISO 9001:2015", sub: "Certified Training" },
-              { icon: Code2, title: "Live Projects", sub: "Real Production Code" },
-              { icon: CheckCircle2, title: "100% Placement", sub: "Drives & Mock Prep" },
-              { icon: Building2, title: "Govt. Accredited", sub: "MSME & Skill India" },
-            ].map((item, idx) => {
-              const Icon = item.icon;
-              return (
-                <div key={idx} className="flex items-center gap-3 p-3 rounded-xl bg-[#F4F7FC] border border-[#E2E8F0]">
-                  <div className="w-10 h-10 rounded-lg bg-[#EEF6FC] text-[#0071BC] flex items-center justify-center shrink-0">
-                    <Icon className="w-5 h-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <h4 className="text-xs sm:text-sm font-extrabold text-[#2E3192] truncate">{item.title}</h4>
-                    <p className="text-[11px] text-[#64748B] truncate">{item.sub}</p>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* ─── 1C. PRIORITY PLACEMENT SHOWCASE (Top Visibility Section) ─── */}
-      <section
-        id="placements-showcase"
-        className="py-14 sm:py-18 bg-gradient-to-b from-[#EEF6FC]/70 via-white to-[#F4F7FC] border-b border-[#E2E8F0]"
-      >
-        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
-            <div className="space-y-2">
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#2E3192] uppercase tracking-wider bg-white px-3.5 py-1 rounded-full border border-[#0071BC]/30 shadow-xs">
-                <Award className="w-3.5 h-3.5 text-[#0071BC]" />
-                <span>100% Placement Track Record • Spotlight</span>
-              </span>
-              <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#2E3192]">
-                Our Placed Scholars &amp; Hiring Success
-              </h2>
-              <p className="text-xs sm:text-sm text-[#64748B] max-w-2xl leading-relaxed">
-                Meet BLA graduates working as Software Developers, Java/.NET Engineers, and Digital Marketers across leading MNCs and IT companies.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3 shrink-0">
-              <Link
-                href="/Home/BLAPlacement/recent-placements"
-                className="bg-[#2E3192] hover:bg-[#0071BC] text-white text-xs sm:text-sm font-bold px-5 py-3 rounded-xl transition shadow-sm flex items-center gap-2 whitespace-nowrap"
-              >
-                <span>View All {totalPlacementsCount}+ Placed Scholars</span>
-                <ArrowRight className="w-4 h-4 shrink-0" />
-              </Link>
-              <Link
-                href="/Home/BLAPlacement"
-                className="bg-white hover:bg-[#EEF6FC] text-[#2E3192] border border-[#E2E8F0] text-xs sm:text-sm font-bold px-4 py-3 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap"
-              >
-                <span>Placement Cell</span>
-                <ArrowRight className="w-4 h-4 text-[#0071BC] shrink-0" />
-              </Link>
-            </div>
-          </div>
-
-          {/* 4 Impact Placement Metrics */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            {[
-              { val: "100%", label: "Placement Assistance & Mock Drives" },
-              { val: `${totalPlacementsCount}+ Scholars`, label: "Verified Placed Graduates" },
-              { val: "Amazon, HCL, Wipro", label: "Top Corporate Recruiters" },
-              { val: "Lucknow & Metros", label: "Multi-City Engineering Offers" },
-            ].map((stat, idx) => (
-              <div
-                key={idx}
-                className="p-4 rounded-2xl bg-white border border-[#E2E8F0] shadow-xs flex flex-col justify-center"
-              >
-                <span className="text-base sm:text-lg font-extrabold text-[#2E3192]">{stat.val}</span>
-                <span className="text-[11px] sm:text-xs text-[#64748B] font-medium mt-0.5">{stat.label}</span>
-              </div>
-            ))}
-          </div>
-
-          {/* Featured Top 4 Placed Scholars Grid (Always Visible First) */}
-          {/* <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {placementCards.slice(0, 4).map((st, idx) => (
-              <PlacementShowcaseCard key={`top-${idx}`} st={st} priorityHighlight />
-            ))}
-          </div> */}
-
-          {/* Continuous Alumni Showcase Marquee */}
-          {placementCards.length > 0 && (
-            <div className="overflow-hidden py-2">
-              <div
-                ref={placementTrackRef}
-                className="flex gap-5 sm:gap-6 overflow-x-auto pb-2"
-                aria-label="Recent student placements"
-              >
-                {[...placementCards, ...placementCards].map((st, i) => (
-                  <PlacementShowcaseCard
-                    key={`mq-${i}`}
-                    st={st}
-                    widthClass="w-[240px] sm:w-[255px] lg:w-[265px] xl:w-[275px]"
-                  />
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Hiring Partners Bar + Placement CTA */}
-          <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 sm:p-6 shadow-sm flex flex-col lg:flex-row items-center justify-between gap-6">
-            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-6 sm:gap-8">
-              <span className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-[#2E3192] shrink-0">
-                Hiring Partners:
-              </span>
-              {partnerLogos.slice(0, 6).map((logo, idx) => (
-                <div key={idx} className="relative h-12 w-32 sm:h-14 sm:w-36 opacity-90 hover:opacity-100 transition">
-                  <img src={logo.img} alt={logo.name} className="w-full h-full object-contain" />
-                </div>
-              ))}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3 shrink-0">
-              <Link
-                href="/Home/BLAPlacement/hiring-partners"
-                className="text-xs font-bold text-[#0071BC] hover:underline whitespace-nowrap"
-              >
-                All Hiring Partners →
-              </Link>
-              <Link
-                href="/RegisterForEnrollment"
-                className="bg-[#0071BC] hover:bg-[#005a96] text-white text-xs font-bold px-4 py-2.5 rounded-xl transition whitespace-nowrap shadow-xs"
-              >
-                Get Placement-Ready Training →
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
 
       {/* ─── 2. UPCOMING & ONGOING TRAINING BATCHES ─── */}
       <motion.section
@@ -1313,7 +1314,7 @@ export default function HomePage() {
                     <div>
                       <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#20243A] rounded-t-2xl">
                         <Image
-                          src={prog.image}
+                          src={prog.image || ["/images/slide-1.png", "/images/slide-2.png", "/images/slide-3.jpg", "/images/slide-4.jpg", "/images/slide-5.png"][origIdx % 5]}
                           alt={prog.title}
                           fill
                           className="object-cover transition-transform duration-300 group-hover:scale-105"
@@ -1402,6 +1403,31 @@ export default function HomePage() {
                 </div>
               ))}
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ─── 8A. LIVE WEBINARS & TECH WORKSHOPS ─── */}
+      <section id="webinars" className="py-12 sm:py-16 bg-[#F8FAFC] border-b border-[#E2E8F0]">
+        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="bg-white rounded-2xl border border-[#E2E8F0] p-6 sm:p-10 shadow-sm flex flex-col md:flex-row items-center justify-between gap-6">
+            <div className="space-y-2 text-center md:text-left">
+              <span className="inline-block text-[#0071BC] font-bold text-xs uppercase tracking-widest bg-[#EEF6FC] px-3 py-1 rounded-full border border-[#E2E8F0]">
+                Live Webinars &amp; Tech Sessions
+              </span>
+              <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#2E3192]">
+                Upcoming Webinars &amp; Expert Talks
+              </h2>
+              <p className="text-xs sm:text-sm text-[#64748B] max-w-2xl">
+                No live webinar is scheduled at the moment. New interactive sessions on Full Stack, Data Analytics, and Career Readiness will be announced here soon.
+              </p>
+            </div>
+            <Link
+              href="/contact-us"
+              className="shrink-0 bg-[#2E3192] hover:bg-[#0071BC] text-white font-bold text-xs sm:text-sm px-6 py-3 rounded-xl transition-colors duration-200 shadow-sm"
+            >
+              Request Webinar Notification →
+            </Link>
           </div>
         </div>
       </section>

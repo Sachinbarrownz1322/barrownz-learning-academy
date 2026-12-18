@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, ChevronLeft, ChevronRight, MapPin } from "lucide-react";
@@ -9,16 +9,35 @@ import { fadeIn, modalTransition } from "@/components/motion/variants";
 export default function GalleryLightbox({ items, selectedIndex, onClose, onSelectIndex }) {
   const isOpen = selectedIndex !== null && selectedIndex >= 0 && selectedIndex < items.length;
   const current = isOpen ? items[selectedIndex] : null;
+  const dialogRef = useRef(null);
+  const closeButtonRef = useRef(null);
 
   useEffect(() => {
     if (!isOpen) return;
+    const previousFocus = document.activeElement;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeButtonRef.current?.focus();
     const handleKey = (e) => {
-      if (e.key === "Escape") onClose();
+      const dialogs = Array.from(document.querySelectorAll('[role="dialog"][aria-modal="true"]'));
+      if (dialogs.at(-1) !== dialogRef.current) return;
+      if (e.key === "Escape") { e.stopPropagation(); onClose(); }
+      if (e.key === "Tab") {
+        const focusable = dialogRef.current?.querySelectorAll('button:not([disabled]), a[href], iframe, [tabindex]:not([tabindex="-1"])');
+        if (!focusable?.length) return;
+        const first = focusable[0]; const last = focusable[focusable.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
       if (e.key === "ArrowRight") onSelectIndex((selectedIndex + 1) % items.length);
       if (e.key === "ArrowLeft") onSelectIndex((selectedIndex - 1 + items.length) % items.length);
     };
     window.addEventListener("keydown", handleKey);
-    return () => window.removeEventListener("keydown", handleKey);
+    return () => {
+      window.removeEventListener("keydown", handleKey);
+      document.body.style.overflow = previousOverflow;
+      previousFocus?.focus?.();
+    };
   }, [isOpen, selectedIndex, items.length, onClose, onSelectIndex]);
 
   const handlePrev = (e) => {
@@ -49,11 +68,16 @@ export default function GalleryLightbox({ items, selectedIndex, onClose, onSelec
             initial="initial"
             animate="animate"
             exit="exit"
+            ref={dialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Photo: ${current.title}`}
             className="relative bg-white rounded-2xl max-w-4xl w-full overflow-hidden shadow-2xl border border-[#E2E8F0]"
             onClick={(e) => e.stopPropagation()}
           >
         <button
           onClick={onClose}
+          ref={closeButtonRef}
           className="absolute top-4 right-4 z-20 w-9 h-9 rounded-full bg-black/65 hover:bg-black text-white flex items-center justify-center transition"
           aria-label="Close lightbox"
         >

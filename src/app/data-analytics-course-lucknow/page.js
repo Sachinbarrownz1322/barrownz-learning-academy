@@ -12,7 +12,7 @@ export default function DataAnalyticsPage() {
       title="Data Analytics Certification Course"
       subtitle="Extract insights, build interactive business intelligence dashboards, and solve commercial problems using Excel, SQL, Power BI, and Python."
       category="Data Analytics"
-      duration="4 Months"
+      duration="Duration Confirmation Required"
       description="Data-driven decision making is critical across all industries. This course trains you in statistical concepts, data cleaning, advanced SQL querying, interactive Power BI visualizations, and Python data manipulation libraries."
       highlights={[
         "Advanced Excel, Pivot tables, & VLOOKUP/XLOOKUP",

@@ -61,7 +61,7 @@ export default function ProjectsAwardsPage() {
   return (
     <main className="w-full overflow-x-hidden bg-white">
       {/* 1. HERO SECTION */}
-      <section className="relative w-full min-h-[340px] sm:min-h-[420px] lg:min-h-[460px] flex items-center overflow-hidden border-b border-[#E2E8F0]">
+      <section className="relative isolate w-full min-h-[340px] sm:min-h-[420px] lg:min-h-[460px] flex items-center overflow-hidden border-b border-[#E2E8F0]">
         <Image
           src="/images/BLA_2_.webp"
           alt="Student Projects & Awards at Barrownz Learning Academy"
@@ -70,7 +70,7 @@ export default function ProjectsAwardsPage() {
           className="object-cover object-center"
           sizes="100vw"
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#20243A]/92 via-[#2E3192]/80 to-[#0071BC]/65" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#20243A]/95 via-[#20243A]/90 to-[#20243A]/82" />
         <div className="relative z-10 w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
           <div className="flex items-center gap-2 text-xs sm:text-sm text-blue-200 mb-3 font-medium">
             <Link href="/" className="hover:text-white transition">Home</Link>
@@ -85,7 +85,7 @@ export default function ProjectsAwardsPage() {
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white drop-shadow-sm">
             Student Projects & Awards
           </h1>
-          <p className="mt-3 text-sm sm:text-base text-blue-100 max-w-2xl leading-relaxed">
+          <p className="mt-3 text-sm sm:text-base text-white/95 max-w-2xl leading-relaxed drop-shadow-sm">
             Showcasing production-grade capstone applications built by our trainees alongside convocation awards and accredited certifications.
           </p>
         </div>

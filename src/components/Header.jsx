@@ -84,6 +84,7 @@ export default function Header() {
   const servicesTimeoutRef = React.useRef(null);
   const placementTimeoutRef = React.useRef(null);
   const galleryTimeoutRef = React.useRef(null);
+  const mobileNavRef = React.useRef(null);
 
   const handleAboutEnter = () => {
     if (aboutTimeoutRef.current) clearTimeout(aboutTimeoutRef.current);
@@ -216,6 +217,29 @@ export default function Header() {
     setGalleryDropdownOpen(false);
   }, [pathname]);
 
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const trigger = document.activeElement;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') setMobileMenuOpen(false);
+    };
+    const closeOutside = (event) => {
+      if (mobileNavRef.current && !mobileNavRef.current.contains(event.target)) {
+        setMobileMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    document.addEventListener('pointerdown', closeOutside);
+    return () => {
+      window.removeEventListener('keydown', closeOnEscape);
+      document.removeEventListener('pointerdown', closeOutside);
+      document.body.style.overflow = previousOverflow;
+      if (trigger instanceof HTMLElement) trigger.focus();
+    };
+  }, [mobileMenuOpen]);
+
   return (
     <>
       {/* 1. TOP UTILITY BAR (scrolls naturally with page to avoid sticky-header jitter) */}
@@ -322,7 +346,7 @@ export default function Header() {
                 <span>Next Batch Starting This Monday (Classroom &amp; Hybrid)</span>
               </span>
               <span className="text-blue-200">|</span>
-              <span>100% Placement &amp; Live Project Certification</span>
+              <span className="hidden sm:inline font-semibold text-gray-500">Gomti Nagar, Lucknow</span>
               <span className="text-blue-200">|</span>
               <span className="inline-flex items-center gap-1">
                 <Phone className="w-3 h-3 text-blue-200 shrink-0 inline" />
@@ -335,7 +359,7 @@ export default function Header() {
       </div>
 
       {/* 3. MAIN NAVBAR (STICKY & ELEVATED) */}
-      <nav className={`w-full sticky top-0 z-50 bg-white/95 backdrop-blur-md transition-shadow duration-200 py-1.5 ${scrolled ? "shadow-md border-b border-[#E5EAF2]" : "shadow-xs border-b border-slate-100"
+      <nav ref={mobileNavRef} className={`w-full sticky top-0 z-50 bg-white/95 backdrop-blur-md transition-shadow duration-200 py-1.5 ${scrolled ? "shadow-md border-b border-[#E5EAF2]" : "shadow-xs border-b border-slate-100"
         }`}>
         <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center gap-2 xl:gap-4 h-16 sm:h-20">
@@ -689,12 +713,6 @@ export default function Header() {
 
             {/* Mobile & Tablet Hamburger Toggle */}
             <div className="flex xl:hidden items-center gap-2 flex-shrink-0">
-              <Link
-                href="/login?mode=student"
-                className="text-xs font-bold bg-[#0071BC] hover:bg-[#005a96] text-white px-3 py-1.5 rounded-lg whitespace-nowrap flex-shrink-0 shadow-sm"
-              >
-                Student Login
-              </Link>
               <button
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
                 className="p-2 rounded-xl text-slate-700 hover:text-[#2E3192] hover:bg-slate-100 focus:outline-none transition flex-shrink-0"

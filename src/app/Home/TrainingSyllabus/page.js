@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -16,42 +16,42 @@ import AcademyPortalLayout from "@/components/AcademyPortalLayout";
 const syllabi = [
   {
     title: "Full Stack MERN Engineering",
-    duration: "6 Months",
+    duration: "Pending client confirmation",
     modules: "React, Node, Express, MongoDB, Redux, JWT",
     href: "/mern-full-stack-development-course",
     pdf: "/syllabi/mern-full-stack-syllabus.pdf"
   },
   {
     title: "Digital Marketing & AI Growth",
-    duration: "3 Months",
+    duration: "Pending client confirmation",
     modules: "SEO, Google Ads, Meta Ads, GA4, Funnel Design",
     href: "/digital-marketing-course-in-lucknow",
     pdf: "/syllabi/digital-marketing-syllabus.pdf"
   },
   {
     title: "Python & Machine Learning Foundations",
-    duration: "4 Months",
+    duration: "Pending client confirmation",
     modules: "Python OOP, Django, REST API, Pandas, Scikit",
     href: "/python-development-course-in-lucknow",
     pdf: "/syllabi/python-ml-syllabus.pdf"
   },
   {
     title: "Data Analytics Master Track",
-    duration: "4 Months",
+    duration: "Pending client confirmation",
     modules: "Advanced Excel, SQL Queries, Power BI, Tableau",
     href: "/data-analytics-course-lucknow",
     pdf: "/syllabi/data-analytics-syllabus.pdf"
   },
   {
     title: "ASP.NET Enterprise Architecture",
-    duration: "4 Months",
+    duration: "Pending client confirmation",
     modules: "C#, .NET Core, Web APIs, MS SQL Server, Linq",
     href: "/asp-dot-net-development-course-in-lucknow",
     pdf: "/syllabi/aspnet-enterprise-syllabus.pdf"
   },
   {
     title: "Java Full Stack & Spring Boot",
-    duration: "4 - 6 Months",
+    duration: "Pending client confirmation",
     modules: "Core Java, Spring Boot, Hibernate JPA, MySQL, React",
     href: "/java-development-course-in-lucknow",
     pdf: "/syllabi/java-full-stack-syllabus.pdf"
@@ -60,6 +60,15 @@ const syllabi = [
 
 export default function TrainingSyllabusPage() {
   const [previewDoc, setPreviewDoc] = useState(null);
+
+  useEffect(() => {
+    if (!previewDoc) return;
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape") setPreviewDoc(null);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [previewDoc]);
 
   return (
     <AcademyPortalLayout
@@ -118,6 +127,9 @@ export default function TrainingSyllabusPage() {
           role="dialog"
           aria-modal="true"
           aria-label={`PDF Preview: ${previewDoc.title}`}
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setPreviewDoc(null);
+          }}
         >
           <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-2xl w-full max-w-5xl h-[85vh] flex flex-col overflow-hidden">
             {/* Modal Header */}

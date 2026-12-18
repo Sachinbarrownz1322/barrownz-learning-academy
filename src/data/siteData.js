@@ -1,5 +1,6 @@
 export const websiteData = {
   phone: "+91 9076760009",
+  counselorNumber: "",
   email: "support@barrownz.com",
   address: "2/90, Vastu Khand Gomti Nagar Lucknow 226010",
   socials: {

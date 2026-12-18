@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { fetchPublicCms, resolveCmsMediaUrl } from "@/lib/cms";
+import AnimatedCounter from "@/components/AnimatedCounter";
 import { 
   Award, 
   CheckCircle2, 
@@ -390,7 +391,7 @@ export default function AboutPage() {
           <div className="pt-2">
             <Link
               href="/RegisterForEnrollment"
-              className="inline-block bg-white text-[#2E3192] hover:bg-gray-100 font-bold text-xs sm:text-sm px-8 py-3 rounded-lg transition shadow-md"
+              className="inline-block bg-white text-[#2E3192] hover:bg-[#0071BC] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 font-bold text-xs sm:text-sm px-8 py-3 rounded-lg transition-colors duration-200 shadow-md"
             >
               Enroll Now &amp; Shape Your Future
             </Link>
@@ -447,13 +448,15 @@ export default function AboutPage() {
       <section className="py-10 px-4" style={{ background: "#2E3192" }}>
         <div className="max-w-[1400px] mx-auto grid grid-cols-2 md:grid-cols-4 gap-6 text-center text-white">
           {[
-            { value: "2.5M+", label: "Learners on YouTube" },
-            { value: "150K+", label: "Aspirants Trained" },
-            { value: "20+", label: "Training Domains" },
-            { value: "4.85+", label: "Learner Satisfaction" },
+            { target: 2.5, suffix: "M+", decimals: 1, label: "Learners on YouTube" },
+            { target: 150, suffix: "K+", decimals: 0, label: "Aspirants Trained" },
+            { target: 20, suffix: "+", decimals: 0, label: "Training Domains" },
+            { target: 4.85, suffix: "+", decimals: 2, label: "Learner Satisfaction" },
           ].map((stat, i) => (
             <div key={i} className="flex flex-col items-center">
-              <span className="text-3xl sm:text-4xl font-extrabold">{stat.value}</span>
+              <span className="text-3xl sm:text-4xl font-extrabold">
+                <AnimatedCounter target={stat.target} suffix={stat.suffix} decimals={stat.decimals} />
+              </span>
               <span className="text-xs sm:text-sm font-medium mt-1 text-blue-100">{stat.label}</span>
             </div>
           ))}

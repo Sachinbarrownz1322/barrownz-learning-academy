@@ -65,16 +65,8 @@ export default function GalleryPage() {
   return (
     <main className="w-full overflow-x-hidden bg-white">
       {/* 1. HERO SECTION */}
-      <section className="relative w-full min-h-[340px] sm:min-h-[420px] lg:min-h-[460px] flex items-center overflow-hidden border-b border-[#E2E8F0]">
-        <Image
-          src="/images/slide-1.png"
-          alt="Campus & Practical Labs at Barrownz Learning Academy"
-          fill
-          priority
-          className="object-cover object-center"
-          sizes="100vw"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#20243A]/92 via-[#2E3192]/80 to-[#0071BC]/65" />
+      <section className="relative isolate w-full min-h-[340px] sm:min-h-[420px] lg:min-h-[460px] flex items-center overflow-hidden border-b border-[#E2E8F0]">
+        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-[#20243A] via-[#2E3192] to-[#0071BC]" />
         <div className="relative z-10 w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
           <div className="flex items-center gap-2 text-xs sm:text-sm text-blue-200 mb-3 font-medium">
             <Link href="/" className="hover:text-white transition">Home</Link>
@@ -161,7 +153,16 @@ export default function GalleryPage() {
             {filteredItems.map((item, idx) => (
               <div
                 key={`${item.src}-${idx}`}
+                role="button"
+                tabIndex={0}
+                aria-label={`View photo: ${item.title}`}
                 onClick={() => setSelectedIndex(idx)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    setSelectedIndex(idx);
+                  }
+                }}
                 className="group bg-white rounded-2xl overflow-hidden border border-[#E2E8F0] shadow-sm hover:shadow-xl hover:border-[#0071BC]/50 transition-all duration-300 cursor-pointer flex flex-col"
               >
                 <div className="relative h-60 w-full overflow-hidden bg-[#F4F7FC]">

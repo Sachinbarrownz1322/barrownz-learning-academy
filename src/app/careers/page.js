@@ -56,7 +56,7 @@ export default function CareersPage() {
           <span className="inline-block text-xs font-bold uppercase tracking-widest bg-white/15 px-3.5 py-1 rounded-full">
             Careers at Barrownz Learning Academy
           </span>
-          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight">
+          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight bg-gradient-to-r from-white via-sky-200 to-amber-200 bg-clip-text text-transparent animate-pulse motion-reduce:animate-none">
             Build Your Career. Create Your Future.
           </h1>
           <p className="text-sm sm:text-base text-blue-100 max-w-2xl mx-auto">
