@@ -12,7 +12,7 @@ export default function ProgrammingLanguageCoursePage() {
       title="Programming Languages Course in Lucknow"
       subtitle="Build rock-solid coding fundamentals across C#, C++, Java, PHP, and Python with hands-on lab assignments."
       category="Programming Language"
-      duration="2 - 4 Months"
+      duration="Duration Confirmation Required"
       description="Our Programming Languages track at Barrownz Learning Academy covers core logic building, object-oriented programming (OOP), data structures, and backend scripting across C#, C++, Java, PHP, and Python."
       highlights={[
         "C# & .NET core programming fundamentals",

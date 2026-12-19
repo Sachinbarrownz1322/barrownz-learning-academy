@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, MapPin, Clock, Briefcase } from "lucide-react";
+import CareerApplicationForm from "@/components/CareerApplicationForm";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
 
@@ -60,6 +61,11 @@ export default async function CareerDetailPage({ params }) {
           {job.description && (
             <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-line pt-2">{job.description}</p>
           )}
+          {job.responsibilities?.length > 0 && <div><h2 className="font-bold text-slate-900">Responsibilities</h2><ul className="mt-2 list-disc pl-5 text-sm text-slate-700">{job.responsibilities.map((item, index) => <li key={index}>{item}</li>)}</ul></div>}
+          {job.qualifications?.length > 0 && <div><h2 className="font-bold text-slate-900">Qualifications</h2><ul className="mt-2 list-disc pl-5 text-sm text-slate-700">{job.qualifications.map((item, index) => <li key={index}>{item}</li>)}</ul></div>}
+          {job.skills?.length > 0 && <p className="text-sm text-slate-700"><strong>Skills:</strong> {job.skills.join(", ")}</p>}
+          {job.benefits?.length > 0 && <div><h2 className="font-bold text-slate-900">Benefits</h2><ul className="mt-2 list-disc pl-5 text-sm text-slate-700">{job.benefits.map((item, index) => <li key={index}>{item}</li>)}</ul></div>}
+          {job.applicationInstructions && <p className="text-sm text-slate-700"><strong>Application instructions:</strong> {job.applicationInstructions}</p>}
           <div className="pt-4">
             {job.externalApplyUrl ? (
               <a
@@ -72,7 +78,7 @@ export default async function CareerDetailPage({ params }) {
               </a>
             ) : (
               <Link
-                href="/contact-us"
+                href="#apply"
                 className="inline-flex items-center px-6 py-3 rounded-xl bg-[#2E3192] text-white text-sm font-bold hover:bg-[#23257a]"
               >
                 Apply Now
@@ -80,6 +86,7 @@ export default async function CareerDetailPage({ params }) {
             )}
           </div>
         </div>
+        {!job.externalApplyUrl && <CareerApplicationForm jobId={job._id} jobTitle={job.title} />}
       </div>
     </div>
   );

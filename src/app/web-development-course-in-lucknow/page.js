@@ -12,7 +12,7 @@ export default function WebDevCoursePage() {
       title="Professional Web Development Course in Lucknow"
       subtitle="Master Full Stack Web Development from scratch with HTML5, CSS3, JavaScript, React, Node.js, and SQL/MongoDB database systems."
       category="Web Development"
-      duration="4 - 6 Months"
+      duration="Duration Confirmation Required"
       description="Our Web Development training program at Barrownz Learning Academy is crafted to transform beginners into production-ready software engineers. You will build end-to-end web applications, master modern UI frameworks, develop secure RESTful web services, and deploy applications to cloud platforms."
       highlights={[
         "HTML5, CSS3, modern JavaScript (ES6+)",

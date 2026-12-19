@@ -88,7 +88,7 @@ export default function ContactPage() {
   const departments = [
     { name: "Admin", number: "+91 9076760001", role: "Administration & Operations" },
     { name: "IT", number: "+91 9076760002", role: "Technical Infrastructure & Labs" },
-    { name: "Sales", number: "+91 9076760003", role: "Admissions & Course Guidance" },
+    { name: "Counselor", number: "Number awaiting client verification", role: "Admissions & Course Guidance" },
     { name: "Support", number: "+91 9076760004", role: "Student Queries & Helpdesk" },
     { name: "HR", number: "+91 9076760005", role: "Careers & Corporate Hiring" },
     { name: "Training", number: "+91 9076760009", role: "Corporate & Industrial Training" },

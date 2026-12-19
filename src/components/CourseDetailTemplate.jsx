@@ -119,13 +119,13 @@ export default function CourseDetailTemplate({
                     <ArrowRight className="w-4 h-4" />
                   </Link>
 
-                  <a
-                    href="tel:+919076760009"
+                  <Link
+                    href="/contact-us"
                     className="w-full flex items-center justify-center gap-2 bg-white border border-[#E2E8F0] hover:border-[#0071BC] text-[#2E3192] hover:text-[#0071BC] text-xs font-bold py-3 rounded-xl transition"
                   >
                     <PhoneCall className="w-3.5 h-3.5 text-[#0071BC]" />
-                    <span>Call Counselor: +91 9076760009</span>
-                  </a>
+                    <span>Contact Admissions</span>
+                  </Link>
                 </div>
               </div>
             </div>

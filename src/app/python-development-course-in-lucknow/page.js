@@ -12,7 +12,7 @@ export default function PythonDevelopmentCoursePage() {
       title="Python Web Development (Django & APIs) in Lucknow"
       subtitle="Build secure, database-driven web applications and REST APIs using Python, Django, Django REST Framework, and PostgreSQL."
       category="Web Development • Python"
-      duration="4 - 6 Months"
+      duration="Duration Confirmation Required"
       description="Our Python Web Development track takes you from clean Python OOP and scripting to production web engineering with Django MVT architecture, Django REST Framework, PostgreSQL, authentication, and cloud deployment."
       highlights={[
         "Python OOP, Decorators & Virtual Environments",

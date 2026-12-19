@@ -73,6 +73,7 @@ export default function CampusReviewsSection({ showMap = true, compact = false }
     breakdown: { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 },
   });
   const [loading, setLoading] = useState(true);
+  const [reviewsLoadError, setReviewsLoadError] = useState("");
 
   // Review submission state
   const [rating, setRating] = useState(5);
@@ -90,15 +91,20 @@ export default function CampusReviewsSection({ showMap = true, compact = false }
   const [submittedReviewText, setSubmittedReviewText] = useState("");
   const [copiedToMap, setCopiedToMap] = useState(false);
   const [starFilter, setStarFilter] = useState(0);
+  const [showAllReviews, setShowAllReviews] = useState(false);
 
   const loadApprovedReviews = async () => {
     setLoading(true);
+    setReviewsLoadError("");
     try {
       const res = await apiRequest(`/public/reviews${showMap ? "?mapOnly=true" : ""}`);
-      setReviews(Array.isArray(res?.reviews) ? res.reviews : []);
+      const uniqueReviews = Array.isArray(res?.reviews)
+        ? [...new Map(res.reviews.filter((review) => review?._id).map((review) => [String(review._id), review])).values()]
+        : [];
+      setReviews(uniqueReviews);
       if (res?.stats) setStats(res.stats);
-    } catch {
-      // keep silent fallback
+    } catch (err) {
+      setReviewsLoadError(err?.message || "Could not load student reviews. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -122,6 +128,7 @@ export default function CampusReviewsSection({ showMap = true, compact = false }
         }),
       });
       setSubmittedReviewText(form.review);
+      await loadApprovedReviews();
       setForm({
         studentName: "",
         email: "",
@@ -154,7 +161,9 @@ export default function CampusReviewsSection({ showMap = true, compact = false }
   const filteredReviews =
     starFilter > 0 ? reviews.filter((r) => Math.round(Number(r.rating || 5)) === starFilter) : reviews;
 
-  const displayedReviews = compact ? filteredReviews.slice(0, 6) : filteredReviews;
+  const displayedReviews = showAllReviews
+    ? filteredReviews
+    : filteredReviews.slice(0, 8);
 
   return (
     <section className="py-16 px-4 bg-[#F4F7FC] border-t border-b border-[#E2E8F0]">
@@ -170,7 +179,7 @@ export default function CampusReviewsSection({ showMap = true, compact = false }
               {showMap ? "Find Us on Google Maps & Read Student Reviews" : "Verified Student Reviews & Ratings"}
             </h2>
             <p className="text-xs sm:text-sm text-[#64748B] mt-1 max-w-2xl">
-              Every student review submitted here is verified &amp; approved by the BLA Admin team before publishing live.
+              Every student review submitted here is published directly on the BLA website after basic submission validation.
             </p>
           </div>
 
@@ -192,7 +201,7 @@ export default function CampusReviewsSection({ showMap = true, compact = false }
                 {stats.totalReviews > 0 ? `${stats.averageRating.toFixed(1)} / 5.0` : "No Ratings Yet"}
               </p>
               <p className="text-[11px] text-[#64748B] mt-0.5">
-                {stats.totalReviews} Verified {stats.totalReviews === 1 ? "Review" : "Reviews"}
+                {stats.totalReviews} Student {stats.totalReviews === 1 ? "Review" : "Reviews"}
               </p>
             </div>
           </div>
@@ -272,10 +281,10 @@ export default function CampusReviewsSection({ showMap = true, compact = false }
                     <CheckCircle2 className="w-12 h-12 text-emerald-600 mx-auto" />
                     <div className="space-y-1.5">
                       <h4 className="text-base font-extrabold text-slate-900">
-                        Review Submitted for Admin Approval!
+                        Review Published Successfully!
                       </h4>
                       <p className="text-xs text-slate-600 leading-relaxed">
-                        Once our Admin approves your review in the BLA Control Hub, it will go live right here on our website.
+                        Thank you! Your review is now live in the Student Feedback section on this website.
                       </p>
                     </div>
 
@@ -427,7 +436,7 @@ export default function CampusReviewsSection({ showMap = true, compact = false }
                       className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#2E3192] to-[#0071BC] hover:opacity-95 disabled:opacity-60 text-white font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2 shadow-md cursor-pointer"
                     >
                       <Send className="w-4 h-4" />
-                      <span>{submitting ? "Submitting Review..." : "Submit Review for Approval"}</span>
+                      <span>{submitting ? "Publishing Review..." : "Submit Review"}</span>
                     </button>
                   </form>
                 )}
@@ -440,7 +449,7 @@ export default function CampusReviewsSection({ showMap = true, compact = false }
         <div className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h3 className="text-lg font-extrabold text-[#2E3192]">
-              Approved Student Feedback ({filteredReviews.length})
+              Student Feedback ({filteredReviews.length})
             </h3>
             {reviews.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5">
@@ -448,7 +457,10 @@ export default function CampusReviewsSection({ showMap = true, compact = false }
                   <button
                     key={st}
                     type="button"
-                    onClick={() => setStarFilter(st)}
+                    onClick={() => {
+                      setStarFilter(st);
+                      setShowAllReviews(false);
+                    }}
                     className={`px-3 py-1 rounded-full text-xs font-bold border transition cursor-pointer ${
                       starFilter === st
                         ? "bg-[#2E3192] text-white border-[#2E3192]"
@@ -472,15 +484,18 @@ export default function CampusReviewsSection({ showMap = true, compact = false }
             <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center space-y-2">
               <Star className="w-8 h-8 text-amber-400 mx-auto" />
               <p className="text-sm font-bold text-[#2E3192]">
-                {starFilter > 0
+                {reviewsLoadError || (starFilter > 0
                   ? `No ${starFilter}-star reviews yet.`
-                  : "Student reviews appear here as soon as they are approved in the Admin Panel."}
+                  : "Student reviews appear here immediately after submission.")}
               </p>
-              <p className="text-xs text-[#64748B]">
-                Submit a review above and approve it from Admin → Reviews &amp; Ratings to see it live!
-              </p>
+              {reviewsLoadError ? (
+                <button type="button" onClick={loadApprovedReviews} className="text-xs font-bold text-[#0071BC] underline">Retry loading reviews</button>
+              ) : (
+                <p className="text-xs text-[#64748B]">Submit a review above to publish it directly on the website.</p>
+              )}
             </div>
           ) : (
+            <>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
               {displayedReviews.map((item) => {
                 const avatar = resolveCmsMediaUrl(item.photoUrl || "");
@@ -505,7 +520,7 @@ export default function CampusReviewsSection({ showMap = true, compact = false }
                         </div>
                         <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
                           <CheckCircle2 className="w-3 h-3" />
-                          Verified
+                          Student Review
                         </span>
                       </div>
 
@@ -546,6 +561,18 @@ export default function CampusReviewsSection({ showMap = true, compact = false }
                 );
               })}
             </div>
+            {filteredReviews.length > 8 && (
+              <div className="flex justify-center pt-1">
+                <button
+                  type="button"
+                  onClick={() => setShowAllReviews((current) => !current)}
+                  className="px-5 py-2.5 rounded-xl border border-[#2E3192] bg-white text-[#2E3192] text-xs font-bold hover:bg-[#EEF6FC] transition"
+                >
+                  {showAllReviews ? "Show Less" : `View More (${filteredReviews.length - 8})`}
+                </button>
+              </div>
+            )}
+            </>
           )}
         </div>
       </div>

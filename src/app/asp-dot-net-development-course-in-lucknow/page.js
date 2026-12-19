@@ -12,7 +12,7 @@ export default function AspDotNetCoursePage() {
       title="ASP.NET Core & Enterprise .NET Course in Lucknow"
       subtitle="Build scalable enterprise web applications and RESTful microservices with C#, ASP.NET Core MVC, Entity Framework, and MS SQL Server."
       category="Web Development • .NET"
-      duration="4 - 6 Months"
+      duration="Duration Confirmation Required"
       description="Our ASP.NET Core & C# engineering track at Barrownz Learning Academy prepares you for enterprise software roles. You will master object-oriented C#, clean MVC architecture, LINQ, Entity Framework Core, JWT security, and MS SQL Server deployment."
       highlights={[
         "C# Modern OOP, LINQ & Async/Await",

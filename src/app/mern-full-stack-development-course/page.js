@@ -12,7 +12,7 @@ export default function MernCoursePage() {
       title="MERN Full Stack Development Master Program"
       subtitle="Master end-to-end JavaScript development with MongoDB, Express.js, React.js, and Node.js for high-growth tech positions."
       category="Full Stack"
-      duration="4 - 6 Months"
+      duration="Duration Confirmation Required"
       description="The MERN stack is the leading JavaScript architecture for modern web applications. At Barrownz Learning Academy, you will gain deep competency across full-stack architecture, building eCommerce systems, social portals, and SaaS platforms."
       highlights={[
         "Pure JavaScript full-stack architecture",
