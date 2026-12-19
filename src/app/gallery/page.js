@@ -1,39 +1,26 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ChevronRight, Maximize2, Monitor, Users, Cpu, Sparkles, MapPin } from "lucide-react";
-import { campusGalleryItems } from "@/data/galleryData";
-import { fetchPublicCms, resolveCmsMediaUrl } from "@/lib/cms";
+import { resolveCmsMediaUrl } from "@/lib/cms";
+import CmsContentState, { useCmsContent } from "@/components/CmsContentState";
 import GallerySubNav from "@/components/GallerySubNav";
 import GalleryLightbox from "@/components/GalleryLightbox";
 
 export default function GalleryPage() {
   const [activeCategory, setActiveCategory] = useState("All");
   const [selectedIndex, setSelectedIndex] = useState(null);
-  const [galleryItems, setGalleryItems] = useState(campusGalleryItems);
-  const [categories, setCategories] = useState(["All", "Classroom Labs", "Workshops", "Seminars", "Certification"]);
-
-  useEffect(() => {
-    fetchPublicCms("/gallery?section=CAMPUS_LABS").then((cms) => {
-      if (!cms) return;
-      if (cms.items?.length > 0) {
-        setGalleryItems(
-          cms.items.map((item) => ({
-            src: resolveCmsMediaUrl(item.imageUrl),
-            title: item.title,
-            category: item.categoryName || "Classroom Labs",
-            location: item.location || "Gomti Nagar Campus, Lucknow",
-            desc: item.description || item.caption || "",
-          }))
-        );
-      }
-      if (cms.categories?.length > 0) {
-        setCategories(["All", ...cms.categories.map((c) => c.name)]);
-      }
-    });
-  }, []);
+  const request = useCmsContent("/gallery?section=CAMPUS_LABS");
+  const galleryItems = (request.data?.items || []).filter((item) => item.imageUrl).map((item) => ({
+    src: resolveCmsMediaUrl(item.imageUrl),
+    title: item.title,
+    category: item.categoryName || "Classroom Labs",
+    location: item.location || "Gomti Nagar Campus, Lucknow",
+    desc: item.description || item.caption || "",
+  }));
+  const categories = ["All", ...new Set(galleryItems.map((item) => item.category))];
 
   const filteredItems = galleryItems.filter(
     (item) => activeCategory === "All" || item.category === activeCategory
@@ -157,6 +144,10 @@ export default function GalleryPage() {
             </div>
           </div>
 
+          {filteredItems.length === 0 && (
+            <CmsContentState request={request} loadingText="Loading photos..." failureText="We could not load the gallery."
+              emptyText={galleryItems.length ? "No photos in this category." : "No photos have been published in this gallery yet."} />
+          )}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
             {filteredItems.map((item, idx) => (
               <div

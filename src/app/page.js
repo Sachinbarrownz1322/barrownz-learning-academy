@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
@@ -27,7 +27,8 @@ import {
   Mail,
   Send
 } from "lucide-react";
-import { fetchPublicCms, resolveCmsMediaUrl } from "@/lib/cms";
+import { resolveCmsMediaUrl } from "@/lib/cms";
+import CmsContentState, { useCmsContent } from "@/components/CmsContentState";
 import { apiRequest } from "@/lib/api";
 import { hiringLogos } from "@/data/placementsData";
 import CampusReviewsSection from "@/components/CampusReviewsSection";
@@ -70,63 +71,6 @@ const slides = [
     title: "Interview Prep & HR Evaluations",
     subtitle: "Comprehensive Resume Building & Technical HR Mock Interview Sessions."
   },
-];
-
-/* ─── UPCOMING BATCHES ─── */
-const upcomingBatches = [
-  {
-    course: "MERN Full Stack Development",
-    image: "/images/batches/mern-full-stack.png",
-    date: "Starts This Monday",
-    mode: "Classroom / Hybrid",
-    seats: "Limited (8 Seats Left)",
-    badge: "Most Popular",
-    color: "border-[#E2E8F0]",
-    badgeBg: "bg-[#2E3192] text-white"
-  },
-  {
-    course: "Python AI & Data Analytics",
-    image: "/images/batches/python-ai-analytics.png",
-    date: "Starts Next Wednesday",
-    mode: "Live Interactive Lab",
-    seats: "5 Seats Left",
-    badge: "High Demand",
-    color: "border-[#E2E8F0]",
-    badgeBg: "bg-[#0071BC] text-white"
-  },
-  {
-    course: "Summer Industrial Training 2026",
-    image: "/images/batches/summer-training-2026.jpg",
-    date: "Registration Open",
-    mode: "4 to 6 Weeks Cohort",
-    seats: "Early Bird Discount",
-    badge: "Summer Special",
-    color: "border-[#E2E8F0]",
-    badgeBg: "bg-[#2E3192] text-white"
-  },
-  {
-    course: "Digital Marketing & Performance SEO",
-    image: "/images/batches/digital-marketing-seo.jpg",
-    date: "Batch Commencing Soon",
-    mode: "Hands-on Live Ad Budgets",
-    seats: "10 Seats Available",
-    badge: "Career Track",
-    color: "border-[#E2E8F0]",
-    badgeBg: "bg-[#0071BC] text-white"
-  },
-];
-
-/* ─── RECENT PLACEMENTS ─── */
-const recentPlacements = [
-  { name: "Ayush Srivastava", role: "Software Developer", company: "HCL Tech", image: "/images/slide-1.png", logo: "/images/hcl.png" },
-  { name: "Arti Jaiswal", role: "Support Engineer", company: "Amazon", image: "/images/slide-2.png", logo: "/images/slide-1.png" },
-  { name: "Om Shiva Rana", role: "Software Developer", company: "Techvizo, Mumbai", image: "/images/slide-3.jpg", logo: "/images/slide-2.png" },
-  { name: "Faizal Khan", role: "Java Developer", company: "Barrownz Pearl Web", image: "/images/slide-4.jpg", logo: "/images/logo/logo.png" },
-  { name: "Anjali Singh", role: "Web Developer", company: "Core Solution, Lucknow", image: "/images/slide-5.png", logo: "/images/slide-3.jpg" },
-  { name: "Swekchha Singh", role: "Digital Marketing Executive", company: "Digi Explorer", image: "/images/slide-1.png", logo: "/images/slide-4.jpg" },
-  { name: "Aryan Gupta", role: "Junior Java Developer", company: "Barrownz Pearl Web", image: "/images/slide-2.png", logo: "/images/slide-5.png" },
-  { name: "Mohd Anas", role: "Junior Java Developer", company: "Barrownz Pearl Web", image: "/images/slide-3.jpg", logo: "/images/slide-1.png" },
-  { name: "Ritik Kumar Rai", role: "ASP .Net Developer", company: "Barrownz Group", image: "/images/slide-4.jpg", logo: "/images/logo/logo.png" },
 ];
 
 /* ─── INDUSTRY TECH STACK ─── */
@@ -512,45 +456,40 @@ export default function HomePage() {
   const [enquirySent, setEnquirySent] = useState(false);
   const [enquiryBusy, setEnquiryBusy] = useState(false);
   const [enquiryError, setEnquiryError] = useState("");
-  const [liveCourses, setLiveCourses] = useState([]);
+  const coursesRequest = useCmsContent("/courses");
+  const bootstrapRequest = useCmsContent("/bootstrap");
+  const cms = bootstrapRequest.data;
   const placementTrackRef = useRef(null);
 
-  useEffect(() => {
-    const apiBase = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
-    fetch(`${apiBase}/public/cms/courses`, { cache: "no-store" })
-      .then((r) => r.json())
-      .then((data) => {
-        const list = Array.isArray(data?.courses) ? data.courses : Array.isArray(data) ? data : [];
-        const origin = apiBase.replace(/\/api\/?$/, "");
-        if (list.length > 0) {
-          setLiveCourses(
-            list.map((c, idx) => {
-              let img = c.imageUrl || c.bannerUrl || `/images/slide-${(idx % 5) + 1}.png`;
-              if (img.startsWith("/uploads")) img = `${origin}${img}`;
-              return {
-                course: c.title || "Training Program",
-                tag: c.category || "Live Lab",
-                badge: c.publicPriceLabel || (c.isFeatured ? "Featured" : ""),
-                badgeBg: c.publicPriceLabel ? "bg-amber-400 text-slate-900" : "bg-[#2E3192] text-white",
-                date: c.durationLabel ? `Duration: ${c.durationLabel}` : "Admissions Open",
-                mode: "Classroom / Hybrid",
-                seats: "Limited Seats",
-                image: img,
-              };
-            })
-          );
-        }
-      })
-      .catch(() => {});
-  }, []);
+  const liveCourses = (coursesRequest.data?.courses || []).map((course, index) => ({
+    course: course.title,
+    date: course.durationLabel,
+    image: resolveCmsMediaUrl(course.imageUrl || course.bannerUrl) || slides[index % slides.length].src,
+    href: "/courses/" + course.slug,
+  }));
+  const batchCards = (cms?.promoCards || []).map((card, index) => ({
+    course: card.title,
+    image: resolveCmsMediaUrl(card.imageUrl) || slides[index % slides.length].src,
+    date: card.duration,
+    mode: card.mode,
+    seats: card.seatsLabel,
+    href: "/RegisterForEnrollment",
+  }));
+  const trainingCards = liveCourses.length ? liveCourses : batchCards;
   const [quickForm, setQuickForm] = useState({ name: "", phone: "", course: "MERN Full Stack Development" });
   const [heroSlides, setHeroSlides] = useState(slides);
   const [cmsTechDomains, setCmsTechDomains] = useState(techDomains);
   const [cmsTrainingPrograms, setCmsTrainingPrograms] = useState(trainingPrograms);
   const [cmsFaqData, setCmsFaqData] = useState(faqData);
-  const [batchCards, setBatchCards] = useState(upcomingBatches);
-  const [placementCards, setPlacementCards] = useState(recentPlacements);
-  const [totalPlacementsCount, setTotalPlacementsCount] = useState(recentPlacements.length);
+  const totalPlacementsCount = cms?.placements?.length || 0;
+  const placementCards = useMemo(() => (cms?.placements || []).slice(0, 10).map((placement) => ({
+    name: placement.studentName,
+    role: placement.designation,
+    company: placement.companyName,
+    badge: placement.badge || placement.category || "BLA Placed",
+    packageText: placement.packageText || "",
+    image: resolveCmsMediaUrl(placement.studentPhotoUrl || placement.photoUrl),
+  })), [cms]);
   const [partnerLogos, setPartnerLogos] = useState(hiringLogos);
 
   useEffect(() => {
@@ -601,81 +540,53 @@ export default function HomePage() {
   }, [placementCards]);
 
   useEffect(() => {
-    fetchPublicCms("/bootstrap").then((cms) => {
-      if (!cms) return;
-      if (cms.heroSlides?.length > 0) {
-        if (Array.isArray(cms?.sections?.techDomains?.items) && cms.sections.techDomains.items.length > 0) {
-          setCmsTechDomains(cms.sections.techDomains.items);
-        }
-        if (Array.isArray(cms?.sections?.trainingPrograms?.items) && cms.sections.trainingPrograms.items.length > 0) {
-          setCmsTrainingPrograms(cms.sections.trainingPrograms.items);
-        }
-        if (Array.isArray(cms?.sections?.faqs?.items) && cms.sections.faqs.items.length > 0) {
-          setCmsFaqData(cms.sections.faqs.items);
-        }
-        setHeroSlides(
-          cms.heroSlides.map((s) => ({
-            src: resolveCmsMediaUrl(s.desktopImageUrl),
-            alt: s.altText || s.title,
-            title: s.title,
-            subtitle: s.subtitle || s.description || "",
-          }))
-        );
+    if (!cms) return;
+    if (cms.heroSlides?.length > 0) {
+      if (Array.isArray(cms?.sections?.techDomains?.items) && cms.sections.techDomains.items.length > 0) {
+        setCmsTechDomains(cms.sections.techDomains.items);
       }
-      if (cms.promoCards?.length > 0) {
-        setBatchCards(
-          cms.promoCards.map((c, idx) => ({
-            course: c.title,
-            image: resolveCmsMediaUrl(c.imageUrl),
-            date: c.duration || "Admissions Open",
-            mode: c.mode || "Classroom / Hybrid",
-            seats: c.seatsLabel || "Limited Seats",
-            badge: c.badge || "Featured",
-            color: "border-[#E2E8F0]",
-            badgeBg: idx % 2 === 0 ? "bg-[#2E3192] text-white" : "bg-[#0071BC] text-white",
-          }))
-        );
+      if (Array.isArray(cms?.sections?.trainingPrograms?.items) && cms.sections.trainingPrograms.items.length > 0) {
+        setCmsTrainingPrograms(cms.sections.trainingPrograms.items);
       }
-      if (cms.placements?.length > 0) {
-        setTotalPlacementsCount(cms.placements.length);
-        setPlacementCards(
-          cms.placements.slice(0, 10).map((p) => ({
-            name: p.studentName,
-            role: p.designation,
-            company: p.companyName,
-            badge: p.badge || p.category || "BLA Placed",
-            packageText: p.packageText || "",
-            image: resolveCmsMediaUrl(p.studentPhotoUrl || p.photoUrl || ""),
-          }))
-        );
-
-        const cmsLogoMap = new Map();
-        cms.placements.forEach((p) => {
-          const company = (p.companyName || "").trim();
-          const logoUrl = resolveCmsMediaUrl(p.companyLogoUrl || "");
-          if (company && logoUrl && !cmsLogoMap.has(company.toLowerCase())) {
-            cmsLogoMap.set(company.toLowerCase(), {
-              name: company,
-              img: logoUrl,
-              sector: p.category || "Hiring Partner",
-            });
+      if (Array.isArray(cms?.sections?.faqs?.items) && cms.sections.faqs.items.length > 0) {
+        setCmsFaqData(cms.sections.faqs.items);
+      }
+      setHeroSlides(
+        cms.heroSlides.map((s) => ({
+          src: resolveCmsMediaUrl(s.desktopImageUrl),
+          alt: s.altText || s.title,
+          title: s.title,
+          subtitle: s.subtitle || s.description || "",
+        }))
+      );
+    }
+    if (cms.placements?.length > 0) {
+      const cmsLogoMap = new Map();
+      cms.placements.forEach((p) => {
+        const company = (p.companyName || "").trim();
+        const logoUrl = resolveCmsMediaUrl(p.companyLogoUrl || "");
+        if (company && logoUrl && !cmsLogoMap.has(company.toLowerCase())) {
+          cmsLogoMap.set(company.toLowerCase(), {
+            name: company,
+            img: logoUrl,
+            sector: p.category || "Hiring Partner",
+          });
+        }
+      });
+      if (cmsLogoMap.size > 0) {
+        const merged = hiringLogos.map((logo) => {
+          const match = cmsLogoMap.get(logo.name.toLowerCase());
+          return match ? { ...logo, img: match.img } : logo;
+        });
+        cmsLogoMap.forEach((entry, key) => {
+          if (!merged.some((m) => m.name.toLowerCase() === key)) {
+            merged.push(entry);
           }
         });
-        if (cmsLogoMap.size > 0) {
-          const merged = hiringLogos.map((logo) => {
-            const match = cmsLogoMap.get(logo.name.toLowerCase());
-            return match ? { ...logo, img: match.img } : logo;
-          });
-          cmsLogoMap.forEach((entry, key) => {
-            if (!merged.some((m) => m.name.toLowerCase() === key)) {
-              merged.push(entry);
-            }
-          });
-          setPartnerLogos(merged);
-        }
+        setPartnerLogos(merged);
       }
-    });
-  }, []);
+    }
+  }, [cms]);
 
   const handleQuickSubmit = async (e) => {
     e.preventDefault();
@@ -740,7 +651,7 @@ export default function HomePage() {
                   className="bg-[#2E3192] hover:bg-[#1e2173] text-white text-xs sm:text-sm font-bold px-6 py-3.5 rounded-xl transition shadow-md hover:shadow-lg flex items-center gap-2 whitespace-nowrap"
                 >
                   <Award className="w-4 h-4 text-amber-300 shrink-0" />
-                  <span>Our Placements ({totalPlacementsCount}+)</span>
+                  <span>Our Placements</span>
                   <ArrowRight className="w-4 h-4 shrink-0" />
                 </Link>
                 <Link
@@ -850,7 +761,7 @@ export default function HomePage() {
                 href="/Home/BLAPlacement/recent-placements"
                 className="bg-[#2E3192] hover:bg-[#0071BC] text-white text-xs sm:text-sm font-bold px-5 py-3 rounded-xl transition shadow-sm flex items-center gap-2 whitespace-nowrap"
               >
-                <span>View All {totalPlacementsCount}+ Placed Scholars</span>
+                <span>View Placement Records</span>
                 <ArrowRight className="w-4 h-4 shrink-0" />
               </Link>
               <Link
@@ -867,7 +778,8 @@ export default function HomePage() {
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             {[
               { val: "100%", label: "Placement Assistance & Mock Drives" },
-              { val: `${totalPlacementsCount}+ Scholars`, label: "Verified Placed Graduates" },
+
+              ...(totalPlacementsCount ? [{ val: totalPlacementsCount, label: "Published Placement Records" }] : []),
               { val: "Amazon, HCL, Wipro", label: "Top Corporate Recruiters" },
               { val: "Lucknow & Metros", label: "Multi-City Engineering Offers" },
             ].map((stat, idx) => (
@@ -889,7 +801,9 @@ export default function HomePage() {
           </div> */}
 
           {/* Continuous Alumni Showcase Marquee */}
-          {placementCards.length > 0 && (
+          {placementCards.length === 0 ? (
+            <CmsContentState request={bootstrapRequest} loadingText="Loading placement records..." failureText="We could not load placement records." emptyText="No placement records have been published yet." />
+          ) : (
             <div className="overflow-hidden py-2">
               <div
                 ref={placementTrackRef}
@@ -953,21 +867,24 @@ export default function HomePage() {
                 Seat Reservation
               </span>
               <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#2E3192] mt-2.5">
-                Upcoming &amp; Ongoing Training Batches
+                {liveCourses.length || !batchCards.length ? "Training Courses" : "Training Batch Promotions"}
               </h2>
             </div>
             <Link
-              href="/RegisterForEnrollment"
+              href="/contact-us"
               className="text-xs sm:text-sm font-bold text-[#0071BC] hover:underline flex items-center gap-1 whitespace-nowrap"
             >
-              <span>Reserve Your Cohort Seat</span>
+              <span>Contact Admissions</span>
               <ArrowRight className="w-4 h-4 shrink-0" />
             </Link>
           </div>
 
+          {trainingCards.length === 0 && (
+            <CmsContentState request={coursesRequest.loading || !coursesRequest.data ? coursesRequest : bootstrapRequest} loadingText="Loading training options..." failureText="We could not load training options." emptyText="No training courses or batch promotions have been published yet. Contact admissions for the latest schedule." />
+          )}
           <div className="overflow-hidden py-4 px-1">
             <div className="flex gap-6 overflow-x-auto pb-2">
-              {(liveCourses.length > 0 ? liveCourses : batchCards).map((b, i) => {
+              {trainingCards.map((b, i) => {
                 const cardTints = [
                   "bg-[#E0F2FE] hover:bg-[#BAE6FD]/80",
                   "bg-[#E0E7FF] hover:bg-[#C7D2FE]/80",
@@ -998,28 +915,28 @@ export default function HomePage() {
                         {b.course}
                       </h3>
                       <div className="mt-3.5 space-y-2 text-xs text-[#64748B]">
-                        <p className="flex items-center gap-2">
+                        {b.date && <p className="flex items-center gap-2">
                           <Calendar className="w-4 h-4 text-[#0071BC] shrink-0" />
                           <span className="font-medium text-[#20243A]">{b.date}</span>
-                        </p>
-                        <p className="flex items-center gap-2">
+                        </p>}
+                        {b.mode && <p className="flex items-center gap-2">
                           <Laptop className="w-4 h-4 text-[#0071BC] shrink-0" />
                           <span>{b.mode}</span>
-                        </p>
-                        <p className="flex items-center gap-2">
+                        </p>}
+                        {b.seats && <p className="flex items-center gap-2">
                           <Zap className="w-4 h-4 text-[#2E3192] shrink-0" />
                           <span className="font-semibold text-[#2E3192]">{b.seats}</span>
-                        </p>
+                        </p>}
                       </div>
                     </div>
                   </div>
 
                   <div className="px-5 pb-5 pt-0">
                     <Link
-                      href="/RegisterForEnrollment"
+                      href={b.href}
                       className="w-full block text-center bg-[#0071BC] hover:bg-[#005a96] text-white text-xs font-bold py-2.5 rounded-xl transition whitespace-nowrap shadow-sm"
                     >
-                      Reserve Seat Online →
+                      {liveCourses.length ? "View Course Details" : "View Enrollment Details"}
                     </Link>
                   </div>
                 </div>

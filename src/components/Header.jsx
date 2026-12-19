@@ -13,7 +13,6 @@ import {
   ChevronDown,
   ChevronRight,
   User,
-  Sparkles,
   ArrowRight,
   BookOpen,
   GraduationCap,
@@ -64,9 +63,7 @@ export default function Header() {
   };
   const liveMarquee =
     cmsBootstrap?.announcements?.[0]?.title ||
-    cmsSettings?.marqueeNotice ||
-    websiteData.marqueeNotice ||
-    "Boost your skills with our expert-led training. Learn fast, grow faster.";
+    cmsSettings?.marqueeNotice;
   const rawSiteLogo = cmsSettings?.siteLogoUrl || "";
   const siteLogo =
     rawSiteLogo && rawSiteLogo !== "/images/newlogo.png"
@@ -309,20 +306,13 @@ export default function Header() {
       </div>
 
       {/* 2. NOTICE BAR */}
-      <div className="marquee-container py-1.5">
+      {liveMarquee && <div className="marquee-container py-1.5">
         <div className="marquee-content text-xs sm:text-sm font-medium">
           {[0, 1].map((dupIdx) => (
             <div key={dupIdx} className="flex items-center gap-3 pr-10 shrink-0" aria-hidden={dupIdx === 1}>
               <img src="/images/blinkStar.gif" alt="" className="w-5 h-5 inline-block shrink-0" />
               <span className="font-semibold">{liveMarquee}</span>
               <img src="/images/blinkStar.gif" alt="" className="w-5 h-5 inline-block shrink-0" />
-              <span className="text-blue-200">|</span>
-              <span className="inline-flex items-center gap-1">
-                <Sparkles className="w-3.5 h-3.5 text-yellow-300 shrink-0 inline" />
-                <span>Next Batch Starting This Monday (Classroom &amp; Hybrid)</span>
-              </span>
-              <span className="text-blue-200">|</span>
-              <span>100% Placement &amp; Live Project Certification</span>
               <span className="text-blue-200">|</span>
               <span className="inline-flex items-center gap-1">
                 <Phone className="w-3 h-3 text-blue-200 shrink-0 inline" />
@@ -332,7 +322,7 @@ export default function Header() {
             </div>
           ))}
         </div>
-      </div>
+      </div>}
 
       {/* 3. MAIN NAVBAR (STICKY & ELEVATED) */}
       <nav className={`w-full sticky top-0 z-50 bg-white/95 backdrop-blur-md transition-shadow duration-200 py-1.5 ${scrolled ? "shadow-md border-b border-[#E5EAF2]" : "shadow-xs border-b border-slate-100"

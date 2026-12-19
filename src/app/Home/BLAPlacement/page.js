@@ -14,8 +14,9 @@ import {
   Users
 } from "lucide-react";
 import AcademyPortalLayout from "@/components/AcademyPortalLayout";
-import { placementsList, hiringLogos } from "@/data/placementsData";
-import { fetchPublicCms, resolveCmsMediaUrl } from "@/lib/cms";
+import { hiringLogos } from "@/data/placementsData";
+import { resolveCmsMediaUrl } from "@/lib/cms";
+import CmsContentState, { useCmsContent } from "@/components/CmsContentState";
 
 function getInitials(name = "") {
   return String(name)
@@ -27,49 +28,46 @@ function getInitials(name = "") {
 }
 
 export default function PlacementOverviewPage() {
-  const [livePlacements, setLivePlacements] = useState(placementsList);
+  const request = useCmsContent("/placements");
+  const cms = request.data;
+  const livePlacements = (cms?.placements || []).map((item) => ({
+    name: item.studentName || item.name,
+    role: item.designation || item.role,
+    company: item.companyName || item.company,
+    badge: item.badge || item.category || "Placed",
+    image: resolveCmsMediaUrl(item.studentPhotoUrl || item.photoUrl || item.imageUrl),
+  }));
   const [liveHiringLogos, setLiveHiringLogos] = useState(hiringLogos);
 
   useEffect(() => {
-    fetchPublicCms("/placements").then((cms) => {
-      if (Array.isArray(cms?.placements) && cms.placements.length > 0) {
-        const mapped = cms.placements.map((item) => ({
-          name: item.studentName || item.name || "Scholar",
-          role: item.designation || item.role || "Software Developer",
-          company: item.companyName || item.company || "Partner Company",
-          badge: item.badge || item.category || "Placed",
-          image: resolveCmsMediaUrl(item.studentPhotoUrl || item.photoUrl || item.imageUrl || ""),
-        }));
-        setLivePlacements(mapped);
+    if (cms?.placements?.length > 0) {
+      const cmsLogoMap = new Map();
+      cms.placements.forEach((item) => {
+        const company = (item.companyName || item.company || "").trim();
+        const logoUrl = resolveCmsMediaUrl(item.companyLogoUrl || "");
+        if (company && logoUrl && !cmsLogoMap.has(company.toLowerCase())) {
+          cmsLogoMap.set(company.toLowerCase(), {
+            name: company,
+            img: logoUrl,
+            sector: item.category || "Hiring Partner",
+          });
+        }
+      });
 
-        const cmsLogoMap = new Map();
-        cms.placements.forEach((item) => {
-          const company = (item.companyName || item.company || "").trim();
-          const logoUrl = resolveCmsMediaUrl(item.companyLogoUrl || "");
-          if (company && logoUrl && !cmsLogoMap.has(company.toLowerCase())) {
-            cmsLogoMap.set(company.toLowerCase(), {
-              name: company,
-              img: logoUrl,
-              sector: item.category || "Hiring Partner",
-            });
+      if (cmsLogoMap.size > 0) {
+        const merged = hiringLogos.map((logo) => {
+          const match = cmsLogoMap.get(logo.name.toLowerCase());
+          return match ? { ...logo, img: match.img } : logo;
+        });
+        cmsLogoMap.forEach((entry, key) => {
+          if (!merged.some((m) => m.name.toLowerCase() === key)) {
+            merged.push(entry);
           }
         });
-
-        if (cmsLogoMap.size > 0) {
-          const merged = hiringLogos.map((logo) => {
-            const match = cmsLogoMap.get(logo.name.toLowerCase());
-            return match ? { ...logo, img: match.img } : logo;
-          });
-          cmsLogoMap.forEach((entry, key) => {
-            if (!merged.some((m) => m.name.toLowerCase() === key)) {
-              merged.push(entry);
-            }
-          });
-          setLiveHiringLogos(merged);
-        }
+        setLiveHiringLogos(merged);
       }
-    });
-  }, []);
+    }
+  }, [cms]);
   const readinessSteps = [
     {
       step: "01",
@@ -113,7 +111,8 @@ export default function PlacementOverviewPage() {
           {[
             { val: "100%", label: "Placement Commitment" },
             { val: "Amazon, HCL...", label: "Top Tech Employers" },
-            { val: `${totalRecruits}+ Recruits`, label: "Featured in Current Batch" },
+
+            ...(totalRecruits ? [{ val: totalRecruits, label: "Published Placement Records" }] : []),
             { val: "Lucknow & Metros", label: "Multi-City Job Offers" },
           ].map((stat, i) => (
             <div key={i} className="p-5 rounded-2xl bg-white border border-[#E2E8F0] text-center shadow-sm">
@@ -138,7 +137,7 @@ export default function PlacementOverviewPage() {
               href="/Home/BLAPlacement/recent-placements"
               className="text-xs font-bold text-[#0071BC] hover:underline flex items-center gap-1 shrink-0"
             >
-              <span>View All {totalRecruits}+ Scholars</span>
+              <span>View Placement Records</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
@@ -184,6 +183,7 @@ export default function PlacementOverviewPage() {
             </Link>
           </div>
 
+          {featuredScholars.length === 0 && <CmsContentState request={request} loadingText="Loading placement records..." failureText="We could not load placement records." emptyText="No placement records have been published yet." />}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             {featuredScholars.map((st, i) => (
               <article key={i} className="rounded-2xl border border-[#E2E8F0] overflow-hidden bg-[#F4F7FC] flex flex-col justify-between">

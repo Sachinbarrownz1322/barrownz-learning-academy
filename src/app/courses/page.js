@@ -20,8 +20,8 @@ export default function PublicCoursesPage() {
         cache: "no-store",
       });
       const data = await res.json().catch(() => null);
-      if (!res.ok) {
-        throw new Error(data?.message || "Failed to load courses.");
+      if (!res.ok || !Array.isArray(data?.courses)) {
+        throw new Error("We couldn’t load courses. Please try again.");
       }
       setCourses(data?.courses || []);
     } catch (err) {
@@ -70,10 +70,11 @@ export default function PublicCoursesPage() {
               <div key={i} className="h-72 rounded-2xl bg-white border border-slate-200 animate-pulse" />
             ))}
           </div>
-        ) : courses.length === 0 ? (
+        ) : error ? null : courses.length === 0 ? (
           <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center space-y-2">
             <BookOpen className="w-8 h-8 text-slate-300 mx-auto" />
             <p className="text-sm font-semibold text-slate-700">No courses published yet</p>
+            <Link href="/contact-us" className="inline-block text-sm font-semibold text-[#0071BC] underline">Contact admissions for upcoming courses</Link>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">

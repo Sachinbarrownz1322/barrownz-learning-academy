@@ -20,7 +20,7 @@ export default function CareersPage() {
     try {
       const res = await fetch(`${API_BASE_URL}/public/careers/jobs?limit=50`, { cache: "no-store" });
       const data = await res.json().catch(() => null);
-      if (!res.ok) throw new Error(data?.message || "Failed to load openings.");
+      if (!res.ok || !Array.isArray(data?.jobs)) throw new Error("We could not load job openings. Please try again.");
       setJobs(data?.jobs || []);
     } catch (err) {
       setError(err.message || "Unable to load career openings.");
@@ -139,7 +139,9 @@ export default function CareersPage() {
         </div>
 
         {error && (
-          <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs">{error}</div>
+          <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm" role="alert">
+            {error} <button type="button" onClick={loadJobs} className="font-semibold underline">Retry</button>
+          </div>
         )}
 
         {loading ? (
@@ -148,10 +150,10 @@ export default function CareersPage() {
               <div key={i} className="h-44 rounded-2xl bg-white border border-slate-200 animate-pulse" />
             ))}
           </div>
-        ) : filtered.length === 0 ? (
+        ) : error ? null : filtered.length === 0 ? (
           <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center space-y-2">
             <Briefcase className="w-8 h-8 text-slate-300 mx-auto" />
-            <p className="text-sm font-semibold text-slate-700">No matching open positions right now.</p>
+            <p className="text-sm font-semibold text-slate-700">{jobs.length ? "No openings match your search. Clear your filters to see all roles." : "There are no open positions right now. Check back for future openings."}</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">

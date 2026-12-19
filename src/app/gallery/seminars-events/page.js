@@ -1,36 +1,26 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ChevronRight, Maximize2, Calendar, MapPin, Mic2, Building2, Users2, Briefcase } from "lucide-react";
-import { seminarsEventsItems } from "@/data/galleryData";
-import { fetchPublicCms, resolveCmsMediaUrl } from "@/lib/cms";
+import { resolveCmsMediaUrl } from "@/lib/cms";
+import CmsContentState, { useCmsContent } from "@/components/CmsContentState";
 import GallerySubNav from "@/components/GallerySubNav";
 import GalleryLightbox from "@/components/GalleryLightbox";
 
 export default function SeminarsEventsPage() {
   const [activeCategory, setActiveCategory] = useState("All");
   const [selectedIndex, setSelectedIndex] = useState(null);
-  const [items, setItems] = useState(seminarsEventsItems);
-
-  useEffect(() => {
-    fetchPublicCms("/gallery?section=SEMINARS_EVENTS").then((cms) => {
-      if (cms?.items?.length > 0) {
-        setItems(
-          cms.items.map((item) => ({
-            src: resolveCmsMediaUrl(item.imageUrl),
-            title: item.title,
-            category: item.categoryName || "University Seminars",
-            location: item.location || "Lucknow",
-            desc: item.description || item.caption || "",
-          }))
-        );
-      }
-    });
-  }, []);
-
-  const categories = ["All", "University Seminars", "Corporate Workshops", "Mock Drives", "Orientation"];
+  const request = useCmsContent("/gallery?section=SEMINARS_EVENTS");
+  const items = (request.data?.items || []).filter((item) => item.imageUrl).map((item) => ({
+    src: resolveCmsMediaUrl(item.imageUrl),
+    title: item.title,
+    category: item.categoryName || "University Seminars",
+    location: item.location || "Lucknow",
+    desc: item.description || item.caption || "",
+  }));
+  const categories = ["All", ...new Set(items.map((item) => item.category))];
 
   const filteredItems = items.filter(
     (item) => activeCategory === "All" || item.category === activeCategory
@@ -161,6 +151,10 @@ export default function SeminarsEventsPage() {
             </div>
           </div>
 
+          {filteredItems.length === 0 && (
+            <CmsContentState request={request} loadingText="Loading photos..." failureText="We could not load the gallery."
+              emptyText={items.length ? "No photos in this category." : "No photos have been published in this gallery yet."} />
+          )}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
             {filteredItems.map((item, idx) => (
               <div

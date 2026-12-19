@@ -1,8 +1,7 @@
 "use client";
 
-import React, { useRef, useState } from "react";
-import { toPng } from "html-to-image";
-import CertificateTemplate, { CERTIFICATE_THEME_PRESETS, ScaledCertificatePreview } from "@/components/certificates/CertificateTemplate";
+import React, { useState } from "react";
+import Link from "next/link";
 
 const COLLEGES = [
   "Babu Banarasi Das University (BBDU), Lucknow",
@@ -54,13 +53,11 @@ export default function AssessmentPortalPage() {
   const [currentQuestionIdx, setCurrentQuestionIdx] = useState(0);
   const [quizResult, setQuizResult] = useState(null);
   const [submittingQuiz, setSubmittingQuiz] = useState(false);
-  const [selectedThemeId, setSelectedThemeId] = useState(CERTIFICATE_THEME_PRESETS[0].id);
   const [proctorFlags, setProctorFlags] = useState([]);
   const [restartCount, setRestartCount] = useState(0);
   const [tabWarnings, setTabWarnings] = useState(0);
   const [screenshotWarnings, setScreenshotWarnings] = useState(0);
   const [proctorAlert, setProctorAlert] = useState(null);
-  const certExportRef = useRef(null);
 
   const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
 
@@ -285,40 +282,6 @@ export default function AssessmentPortalPage() {
               : pct >= 50
                 ? { grade: "C", label: "Satisfactory" }
                 : { grade: "P", label: "Participation" };
-    const shortCode = String(quizResult.attemptId || "")
-      .replace(/[^a-zA-Z0-9]/g, "")
-      .slice(-5)
-      .toUpperCase()
-      .padStart(5, "0");
-    const collegeText = form.college ? ` from ${form.college}` : "";
-    const courseText = form.course ? ` (${form.course})` : "";
-    const certData = {
-      studentName: form.name,
-      courseName: assessmentData?.title || "Assessment",
-      certificateType: quizResult.passed ? "TRAINING_COMPLETION" : "ASSESSMENT_PARTICIPATION",
-      issueDate: new Date().toISOString(),
-      certificateId: `BLA${shortCode}`,
-      college: form.college || "",
-      mainWording: `${collegeText ? `of ${form.college}${courseText}, ` : ""}for their commendable dedication, enthusiasm, and impressive performance in ${quizResult.passed ? "successfully completing" : "participating in"} the ${assessmentData?.title || "Assessment"} Assessment conducted by Barrownz Learning Academy.`,
-    };
-
-    const handleDownloadCertificateImage = async () => {
-      if (!certExportRef.current) return;
-      try {
-        const dataUrl = await toPng(certExportRef.current, {
-          cacheBust: true,
-          pixelRatio: 2,
-        });
-        const link = document.createElement("a");
-        const safeName = String(form.name || "student").trim().replace(/\s+/g, "-").toLowerCase();
-        link.download = `BLA-Certificate-${safeName}.png`;
-        link.href = dataUrl;
-        link.click();
-      } catch {
-        alert("Unable to generate certificate image. Please try again.");
-      }
-    };
-
     return (
       <div className="min-h-screen bg-gradient-to-b from-[#eef4fb] to-[#f8fafc] px-4 py-10 print:bg-white print:p-0">
         <div className="max-w-3xl mx-auto space-y-6 print:max-w-none print:space-y-0">
@@ -376,31 +339,10 @@ export default function AssessmentPortalPage() {
             </div>
           </div>
 
-          {/* Official HR/BLA Certificate Preview & PNG Download */}
-          <div className="bg-white rounded-3xl shadow-md border border-slate-200/80 p-4 sm:p-6 space-y-4">
-            <ScaledCertificatePreview
-              data={certData}
-              theme={(CERTIFICATE_THEME_PRESETS.find((p) => p.id === (assessmentData?.certificateTheme || selectedThemeId)) || CERTIFICATE_THEME_PRESETS[0]).theme}
-            />
-            <div className="text-center pt-1">
-              <button
-                type="button"
-                onClick={handleDownloadCertificateImage}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#2E3192] px-6 py-3 text-xs font-bold text-white hover:bg-[#0071BC] transition shadow-sm cursor-pointer"
-              >
-                Download Certificate (Image)
-              </button>
-            </div>
-          </div>
-
-          {/* Off-screen canonical 1123x794 certificate for crisp PNG export */}
-          <div className="fixed -left-[9999px] top-0 pointer-events-none" aria-hidden="true">
-            <div ref={certExportRef}>
-              <CertificateTemplate
-                data={certData}
-                theme={(CERTIFICATE_THEME_PRESETS.find((p) => p.id === (assessmentData?.certificateTheme || selectedThemeId)) || CERTIFICATE_THEME_PRESETS[0]).theme}
-              />
-            </div>
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-700">
+            <h2 className="font-bold text-[#2E3192]">Assessment certificates</h2>
+            <p className="mt-1">If your event included a certificate, contact the academy with your assessment name and registered email.</p>
+            <Link href="/contact-us" className="mt-2 inline-block font-semibold text-[#0071BC] underline">Contact the academy</Link>
           </div>
 
           {reviewList.length > 0 && (

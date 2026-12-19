@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -12,62 +12,19 @@ import {
   PhoneCall
 } from "lucide-react";
 import AcademyPortalLayout from "@/components/AcademyPortalLayout";
-import { fetchPublicCms, resolveCmsMediaUrl } from "@/lib/cms";
+import { resolveCmsMediaUrl } from "@/lib/cms";
+import CmsContentState, { useCmsContent } from "@/components/CmsContentState";
 
 export default function OurMOUsPage() {
-  const defaultMous = [
-    {
-      title: "Academic Exchange & Lab Partnerships",
-      partner: "Technical Universities & Engineering Colleges",
-      image: "/images/slide-5.png",
-      desc: "Delivering credit-approved summer internships, hands-on workshop modules, and specialized training programs on campus.",
-      linkText: "Request Campus Workshop",
-      href: "/contact-us"
-    },
-    {
-      title: "Direct Corporate Placement Drives",
-      partner: "Regional IT Startups & Software Exporters",
-      image: "/images/slide-3.jpg",
-      desc: "Direct recruitment channels, early talent scouting, and pre-placement interviews for top-performing scholars.",
-      linkText: "View Placement Records",
-      href: "/Home/BLAPlacement"
-    },
-    {
-      title: "Skill Development CSR Initiatives",
-      partner: "Youth Empowerment Foundations & NGOs",
-      image: "/images/Certificate_NGO_img.png",
-      desc: "Providing merit-based scholarships, digital literacy, and job-oriented coding tracks to underprivileged youths.",
-      linkText: "Explore Accreditations",
-      href: "/about-us"
-    },
-    {
-      title: "Industrial Apprenticeship Training",
-      partner: "Industrial Fabrication & Engineering Firms",
-      image: "/images/slide-2.png",
-      desc: "CAD/CAM mechanical drafting, live equipment inspection, and practical manufacturing software training.",
-      linkText: "Explore Apprenticeship",
-      href: "/apprenticeship-training-in-lucknow"
-    },
-  ];
-
-  const [mous, setMous] = useState(defaultMous);
-
-  useEffect(() => {
-    fetchPublicCms("/mous").then((cms) => {
-      if (Array.isArray(cms?.mous) && cms.mous.length > 0) {
-        setMous(
-          cms.mous.map((m) => ({
-            title: m.title,
-            partner: m.partnerName || "Partner Institution",
-            image: resolveCmsMediaUrl(m.mouImageUrl || m.logoUrl) || "/images/slide-5.png",
-            desc: m.description || "",
-            linkText: "Explore Details",
-            href: "/contact-us",
-          }))
-        );
-      }
-    });
-  }, []);
+  const request = useCmsContent("/mous");
+  const mous = (request.data?.mous || []).map((mou) => ({
+    title: mou.title,
+    partner: mou.partnerName,
+    image: resolveCmsMediaUrl(mou.mouImageUrl || mou.logoUrl) || "/images/slide-5.png",
+    desc: mou.description,
+    linkText: "Explore Details",
+    href: "/contact-us",
+  }));
 
   const partnerColleges = [
     "Integral University",
@@ -128,7 +85,7 @@ export default function OurMOUsPage() {
           </div>
         </div>
 
-        {/* 4 MOU Cards with Real Images & Working Links */}
+        {mous.length === 0 && <CmsContentState request={request} loadingText="Loading partnerships..." failureText="We could not load partnership records." emptyText="No partnership records have been published yet." />}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {mous.map((m, idx) => (
             <article

@@ -11,8 +11,8 @@ import {
   ArrowRight
 } from "lucide-react";
 import AcademyPortalLayout from "@/components/AcademyPortalLayout";
-import { placementsList, placementRoles } from "@/data/placementsData";
-import { fetchPublicCms, resolveCmsMediaUrl } from "@/lib/cms";
+import { resolveCmsMediaUrl } from "@/lib/cms";
+import CmsContentState, { useCmsContent } from "@/components/CmsContentState";
 
 function getInitials(name) {
   return name
@@ -26,25 +26,16 @@ function getInitials(name) {
 export default function RecentPlacementsPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedRole, setSelectedRole] = useState("All");
-  const [livePlacements, setLivePlacements] = useState(placementsList);
-
-  React.useEffect(() => {
-    fetchPublicCms("/placements").then((cms) => {
-      if (Array.isArray(cms?.placements) && cms.placements.length > 0) {
-        setLivePlacements(
-          cms.placements.map((item) => ({
-            name: item.studentName || item.name || "Scholar",
-            role: item.designation || item.role || "Software Developer",
-            company: item.companyName || item.company || "Partner Company",
-            year: item.year || "2026",
-            category: item.category || "Software",
-            badge: item.badge || item.category || "Placement",
-            image: resolveCmsMediaUrl(item.studentPhotoUrl || item.photoUrl || item.imageUrl || ""),
-          }))
-        );
-      }
-    });
-  }, []);
+  const request = useCmsContent("/placements");
+  const livePlacements = (request.data?.placements || []).map((item) => ({
+    name: item.studentName || item.name || "Scholar",
+    role: item.designation || item.role || "Software Developer",
+    company: item.companyName || item.company || "Partner Company",
+    category: item.category || "Software",
+    badge: item.badge || item.category || "Placement",
+    image: resolveCmsMediaUrl(item.studentPhotoUrl || item.photoUrl || item.imageUrl || ""),
+  }));
+  const placementRoles = ["All", ...new Set(livePlacements.map((placement) => placement.category).filter((category) => category !== "All"))];
 
   const filteredPlacements = livePlacements.filter((p) => {
     const matchesRole = selectedRole === "All" || p.category === selectedRole;
@@ -58,7 +49,7 @@ export default function RecentPlacementsPage() {
   return (
     <AcademyPortalLayout
       title="Recent Placements & Hired Scholars"
-      subtitle="Explore our 18+ placed scholars across HCL Tech, Amazon, Techvizo, Barrownz Pearl Web, and leading regional companies."
+      subtitle="Browse published placement records by graduate, role or company."
       badge="Placed Scholars"
       heroImage="/images/slide-5.png"
     >
@@ -166,7 +157,8 @@ export default function RecentPlacementsPage() {
           ))}
         </div>
 
-        {filteredPlacements.length === 0 && (
+        {livePlacements.length === 0 && <CmsContentState request={request} loadingText="Loading placement records..." failureText="We could not load placement records." emptyText="No placement records have been published yet." />}
+        {livePlacements.length > 0 && filteredPlacements.length === 0 && (
           <div className="text-center py-12 bg-white rounded-2xl border border-[#E2E8F0]">
             <p className="text-[#64748B] font-semibold text-sm">No placement records found matching your filter.</p>
             <button

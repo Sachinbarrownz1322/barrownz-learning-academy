@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -15,49 +15,10 @@ import {
   Sparkles,
   Users
 } from "lucide-react";
-import { fetchPublicCms, resolveCmsMediaUrl } from "@/lib/cms";
+import { resolveCmsMediaUrl } from "@/lib/cms";
+import CmsContentState, { useCmsContent } from "@/components/CmsContentState";
 
 export default function OurTeamPage() {
-  const defaultLeadership = {
-    name: "Pushpendra Dwivedi",
-    role: "Managing Director & Chief Mentor",
-    image: "/images/pdsir1.png",
-    bio: "Visionary industry leader dedicated to empowering students with real-world technical skills and life-changing career breakthroughs.",
-    badge: "Leadership Spotlight",
-    focus: [
-      "Industry-Aligned Practical Curriculum",
-      "1-on-1 Career & Placement Mentorship",
-      "Live Production Engineering Standards",
-    ],
-  };
-
-  const defaultFaculty = [
-    {
-      name: "Senior Software Architect",
-      role: "Lead Full Stack & Cloud Mentor",
-      image: "/images/slide-2.png",
-      bio: "12+ years of enterprise experience in microservices architecture, Node.js, React, Docker, and AWS cloud infrastructures.",
-      badge: "Architecture",
-      skills: ["Node.js & Express", "React.js", "Docker & AWS"]
-    },
-    {
-      name: "Performance Marketing Lead",
-      role: "Digital Marketing & Growth Strategist",
-      image: "/images/slide-3.jpg",
-      bio: "Spearheaded multimillion-rupee ad campaigns across Google Ads, Meta Ads, programmatics, and performance search funnels.",
-      badge: "Growth & ROI",
-      skills: ["Technical SEO", "Google & Meta Ads", "Analytics & Funnels"]
-    },
-    {
-      name: "Senior Data Scientist",
-      role: "Data Analytics & Machine Learning Head",
-      image: "/images/slide-4.jpg",
-      bio: "Specialist in statistical data modeling, PostgreSQL pipeline optimization, Power BI visualizations, and Python machine learning algorithms.",
-      badge: "Data & AI",
-      skills: ["Python & Scikit", "Power BI", "PostgreSQL & SQL"]
-    },
-  ];
-
   const mentorshipPillars = [
     {
       icon: Code2,
@@ -81,39 +42,19 @@ export default function OurTeamPage() {
     }
   ];
 
-  const [leadership, setLeadership] = useState(defaultLeadership);
-  const [faculty, setFaculty] = useState(defaultFaculty);
-
-  useEffect(() => {
-    fetchPublicCms("/team").then((cms) => {
-      if (Array.isArray(cms?.team) && cms.team.length > 0) {
-        const lead = cms.team.find((m) => m.isLeadership) || cms.team[0];
-        if (lead) {
-          setLeadership({
-            name: lead.name,
-            role: lead.designation || lead.role || defaultLeadership.role,
-            image: resolveCmsMediaUrl(lead.profileImageUrl) || "/images/pdsir1.png",
-            bio: lead.bio || defaultLeadership.bio,
-            badge: lead.badge || "Leadership Spotlight",
-            focus: Array.isArray(lead.skills) && lead.skills.length > 0 ? lead.skills : defaultLeadership.focus,
-          });
-        }
-        const others = cms.team.filter((m) => String(m._id) !== String(lead?._id));
-        if (others.length > 0) {
-          setFaculty(
-            others.map((m) => ({
-              name: m.name,
-              role: m.designation || m.role || "Faculty",
-              image: resolveCmsMediaUrl(m.profileImageUrl) || "/images/slide-2.png",
-              bio: m.bio || "",
-              badge: m.badge || m.qualification || "Faculty",
-              skills: Array.isArray(m.skills) && m.skills.length > 0 ? m.skills : [m.qualification || "Mentor"],
-            }))
-          );
-        }
-      }
-    });
-  }, []);
+  const request = useCmsContent("/team");
+  const team = (request.data?.team || []).map((member) => ({
+    id: member._id,
+    name: member.name,
+    role: member.designation || member.role,
+    image: resolveCmsMediaUrl(member.profileImageUrl),
+    bio: member.bio,
+    badge: member.badge || member.qualification || "Faculty",
+    skills: Array.isArray(member.skills) ? member.skills : [],
+    isLeadership: member.isLeadership,
+  }));
+  const leadership = team.find((member) => member.isLeadership);
+  const faculty = team.filter((member) => member !== leadership);
 
   return (
     <div className="w-full bg-[#F4F7FC] text-[#20243A]">
@@ -157,19 +98,19 @@ export default function OurTeamPage() {
       </section>
 
       {/* 2. FEATURED LEADERSHIP SPOTLIGHT */}
-      <section className="pt-12 sm:pt-16 pb-6">
+      {leadership && <section className="pt-12 sm:pt-16 pb-6">
         <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="bg-white rounded-3xl border border-[#E2E8F0] shadow-md overflow-hidden">
             <div className="grid grid-cols-1 lg:grid-cols-12 items-center">
               <div className="lg:col-span-5 relative h-72 sm:h-96 lg:h-[420px] bg-[#EEF6FC]">
-                <Image
+                {leadership.image && <Image
                   src={leadership.image}
                   alt={leadership.name}
                   fill
                   className="object-cover object-top"
                   sizes="(max-width: 1024px) 100vw, 40vw"
                   priority
-                />
+                />}
                 <span className="absolute top-4 left-4 text-[11px] font-extrabold uppercase tracking-wider px-3 py-1 rounded-lg bg-[#2E3192] text-white shadow-sm">
                   {leadership.badge}
                 </span>
@@ -191,7 +132,7 @@ export default function OurTeamPage() {
                 </p>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
-                  {leadership.focus.map((item, i) => (
+                  {leadership.skills.map((item, i) => (
                     <div key={i} className="flex items-start gap-2 p-3 rounded-xl bg-[#F4F7FC] border border-[#E2E8F0] text-xs font-semibold text-[#20243A]">
                       <CheckCircle2 className="w-4 h-4 text-[#0071BC] shrink-0 mt-0.5" />
                       <span>{item}</span>
@@ -221,6 +162,8 @@ export default function OurTeamPage() {
         </div>
       </section>
 
+      }
+
       {/* 3. DOMAIN LEADS & TECHNICAL FACULTY GRID */}
       <section className="py-10 sm:py-14">
         <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
@@ -242,21 +185,22 @@ export default function OurTeamPage() {
             </Link>
           </div>
 
+          {faculty.length === 0 && <CmsContentState request={request} loadingText="Loading faculty profiles..." failureText="We could not load faculty profiles." emptyText="No faculty profiles have been published yet." />}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
-            {faculty.map((m, idx) => (
+            {faculty.map((m) => (
               <article
-                key={idx}
+                key={m.id}
                 className="bg-white rounded-2xl overflow-hidden border border-[#E2E8F0] shadow-sm hover:shadow-xl hover:border-[#0071BC] transition-all duration-300 flex flex-col justify-between group hover:-translate-y-1"
               >
                 <div>
                   <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#EEF6FC]">
-                    <Image
+                    {m.image && <Image
                       src={m.image}
                       alt={m.name}
                       fill
                       className="object-cover object-top group-hover:scale-105 transition-transform duration-300"
                       sizes="(max-width: 768px) 100vw, 33vw"
-                    />
+                    />}
                     <div className="absolute inset-0 bg-gradient-to-t from-[#20243A]/60 via-transparent to-transparent" />
                     <span className="absolute top-3 left-3 text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-[#2E3192] text-white shadow-sm">
                       {m.badge}

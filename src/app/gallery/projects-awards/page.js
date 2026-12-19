@@ -1,35 +1,26 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ChevronRight, Maximize2, Award, Code2, ShieldCheck, Layers } from "lucide-react";
-import { projectsAwardsPhotos, featuredStudentProjects } from "@/data/galleryData";
-import { fetchPublicCms, resolveCmsMediaUrl } from "@/lib/cms";
+import { featuredStudentProjects } from "@/data/galleryData";
+import { resolveCmsMediaUrl } from "@/lib/cms";
+import CmsContentState, { useCmsContent } from "@/components/CmsContentState";
 import GallerySubNav from "@/components/GallerySubNav";
 import GalleryLightbox from "@/components/GalleryLightbox";
 
 export default function ProjectsAwardsPage() {
   const [activeCategory, setActiveCategory] = useState("All");
   const [selectedIndex, setSelectedIndex] = useState(null);
-  const [photos, setPhotos] = useState(projectsAwardsPhotos);
-
-  useEffect(() => {
-    fetchPublicCms("/gallery?section=PROJECTS_AWARDS").then((cms) => {
-      if (cms?.items?.length > 0) {
-        setPhotos(
-          cms.items.map((item) => ({
-            src: resolveCmsMediaUrl(item.imageUrl),
-            title: item.title,
-            category: item.categoryName || "Awards & Felicitation",
-            desc: item.description || item.caption || "",
-          }))
-        );
-      }
-    });
-  }, []);
-
-  const categories = ["All", "Awards & Felicitation", "Project Demos", "Accreditations"];
+  const request = useCmsContent("/gallery?section=PROJECTS_AWARDS");
+  const photos = (request.data?.items || []).filter((item) => item.imageUrl).map((item) => ({
+    src: resolveCmsMediaUrl(item.imageUrl),
+    title: item.title,
+    category: item.categoryName || "Awards & Felicitation",
+    desc: item.description || item.caption || "",
+  }));
+  const categories = ["All", ...new Set(photos.map((item) => item.category))];
 
   const filteredPhotos = photos.filter(
     (item) => activeCategory === "All" || item.category === activeCategory
@@ -211,6 +202,10 @@ export default function ProjectsAwardsPage() {
             </div>
           </div>
 
+          {filteredPhotos.length === 0 && (
+            <CmsContentState request={request} loadingText="Loading photos..." failureText="We could not load the gallery."
+              emptyText={photos.length ? "No photos in this category." : "No photos have been published in this gallery yet."} />
+          )}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
             {filteredPhotos.map((item, idx) => (
               <div
