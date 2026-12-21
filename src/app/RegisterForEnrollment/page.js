@@ -39,7 +39,6 @@ export default function RegisterForEnrollmentPage() {
 
   // In-page OTR payment modal states
   const [payModalOpen, setPayModalOpen] = useState(false);
-  const [paymentType, setPaymentType] = useState("OTR Registration Fee (₹500)");
   const [payBusy, setPayBusy] = useState(false);
   const [payError, setPayError] = useState("");
   const [paySuccess, setPaySuccess] = useState("");
@@ -165,17 +164,13 @@ export default function RegisterForEnrollmentPage() {
       }
       const orderRes = await apiRequest("/fees/registration/razorpay/order", {
         method: "POST",
-        body: JSON.stringify({
-          otrNumber: submittedData.otrNumber,
-          paymentType,
-        }),
       });
       const rzp = new window.Razorpay({
         key: orderRes.keyId,
         amount: orderRes.amount,
         currency: orderRes.currency || "INR",
         name: "Barrownz Learning Academy",
-        description: `${paymentType} — ${submittedData.otrNumber}`,
+        description: `OTR registration fee — ${submittedData.otrNumber}`,
         order_id: orderRes.orderId,
         prefill: {
           name: submittedData.profile?.fullName || formData.fullName || "",
@@ -187,14 +182,12 @@ export default function RegisterForEnrollmentPage() {
             await apiRequest("/fees/registration/razorpay/verify", {
               method: "POST",
               body: JSON.stringify({
-                otrNumber: submittedData.otrNumber,
-                paymentType,
                 razorpayOrderId: response.razorpay_order_id,
                 razorpayPaymentId: response.razorpay_payment_id,
                 razorpaySignature: response.razorpay_signature,
               }),
             });
-            setPaySuccess(`${paymentType} verified and recorded successfully.`);
+            setPaySuccess("OTR registration fee verified and recorded successfully.");
           } catch (verifyErr) {
             setPayError(verifyErr?.message || "Payment verification failed.");
           } finally {
@@ -725,22 +718,7 @@ export default function RegisterForEnrollmentPage() {
               <div><strong className="text-[#2E3192]">Program:</strong> {submittedData.profile?.trainingTrack || formData.stream}</div>
             </div>
 
-            {/* Only ask Payment Type */}
-            <div>
-              <label htmlFor="otr-payment-type" className="block text-xs font-bold text-[#20243A] mb-1.5">
-                Select Payment Type *
-              </label>
-              <select
-                id="otr-payment-type"
-                value={paymentType}
-                onChange={(e) => setPaymentType(e.target.value)}
-                className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#F4F7FC] focus:bg-white focus:outline-none focus:border-[#0071BC]"
-              >
-                <option value="OTR Registration Fee (₹500)">OTR Registration Fee (₹500)</option>
-                <option value="Course / Training Fee">Course / Training Fee</option>
-                <option value="Installment Payment">Installment Payment</option>
-              </select>
-            </div>
+            <p className="text-xs font-bold text-[#20243A]">OTR registration fee</p>
 
             {payError && (
               <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
